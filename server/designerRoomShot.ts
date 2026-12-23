@@ -111,5 +111,3 @@ export async function cropReference(data: string, b: Box) {
 }
 export const roomPrompt = (s: RoomShot) =>
   `生成一张人在室内拍摄的单空间照片，眼高约1.55米，镜头水平、垂直线端正。站在${s.station}，看向${s.toward}。画面可见范围：${s.visible}。${s.passages?.length ? '必须拍到以下跨区视线：' + s.passages.map((p) => p.sightline).join('；') + '。开口两侧地面须延续，露出远侧空间的可辨参照，不得在地毯边缘或空间分区线处补墙。' : ''}第一张局部平面图决定布局、墙窗及家具相对位置；第二张局部鸟瞰仅供材料与风格，不复制俯视角。禁止去顶剖切、轴测、全屋俯视或多个房间总览。`;
-export const frameRule =
-  '先审最后一张成图的机位，而不是在全屋图里寻找目标房间。frame 字段必须记录 {kind:"eye_level|overhead|cutaway|multi_room|wrong_room|wrong_view|unknown",observed:"从画面读出的机位、主体及证据"}。只有目标空间、指定站位和朝向、室内平视构图均吻合才用 eye_level；已见站位或朝向与工单矛盾用 wrong_view；无法核实用 unknown。';

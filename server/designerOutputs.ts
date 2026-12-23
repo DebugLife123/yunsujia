@@ -6,13 +6,11 @@ export type OutputEdit = { subject: string; base: string; image: string; instruc
 export function finalOutputs(p: DesignerProject, edits: OutputEdit[] = []) {
   const finals = new Map<string, Candidate>();
   for (const c of p.candidates) {
-    if (isCirculation(c.subject) || (c.note === '等待复核' && p.phase !== 'blocked')) continue;
-    if (c.subject === birdName) {
-      if (!['decision', 'rooms', 'done', 'manual', 'approve'].includes(p.phase) && !p.approved)
-        continue;
-    } else if (c.status === 'fail' && !c.final && c.attempt < 2 && !['done', 'blocked'].includes(p.phase)) continue;
+    if (isCirculation(c.subject)) continue;
+    if (c.subject === birdName && !p.approved) continue;
     finals.set(c.subject, c);
   }
+  // Legacy projects created before the review gate was removed may still point at a manually uploaded bird image.
   if (p.manualReview && finals.has(birdName))
     finals.set(birdName, {
       ...finals.get(birdName)!,

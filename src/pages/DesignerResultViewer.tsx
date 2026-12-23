@@ -5,27 +5,22 @@ import { generateLocalEdit } from './designerLocalEdit';
 import { useEffect, useState } from 'react';
 import type { DesignerProject } from '../types/designerPlan';
 import { readDesignerImage } from '../services/designerImages';
-import { readImage } from '../services/inspirationPlan';
 
 import { request, endpoint } from '../services/designerPlans';
 import Asset from './DesignerAsset';
 
-type Act = (action: string, body: object) => Promise<void>;
 export default function ResultViewer({
   project,
   selected, select,
   sending,
-  act,
   reload,
 }: {
   project: DesignerProject;
   selected: string;
   select: (subject: string) => void;
   sending: boolean;
-  act: Act;
   reload: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
   const [editor, setEditor] = useState<{ base: string; url: string; subject: string } | null>(null);
   const [editError, setEditError] = useState(''),
     [loadingEdit, setLoadingEdit] = useState(false);
@@ -140,7 +135,7 @@ export default function ResultViewer({
               </p>
             </details>
           )}
-          {['decision', 'done', 'blocked'].includes(project.phase) && !project.retryPhase && (
+          {(project.phase === 'done' || project.phase === 'blocked') && !project.retryPhase && (
             <div className="dp-actions">
               <button disabled={sending || loadingEdit} onClick={() => void openEditor()}>
                 {loadingEdit ? '读取图片…' : '局部修改'}
@@ -175,90 +170,17 @@ export default function ResultViewer({
               }}
             />
           )}
-          {current.subject !== '全屋鸟瞰' && (
-            <details key={'review:' + current.image}>
-              <summary>{current.adopted ? '修改说明' : '查看最终图复核依据'}</summary>
+          {current.adopted && (
+            <details key={'edit:' + current.image}>
+              <summary>修改说明</summary>
               <p>{current.note}</p>
             </details>
           )}
-          {current.subject === '全屋鸟瞰' && project.approved && project.phase !== 'decision' && (
+          {current.subject === birdName && project.approved && (
             <small>修改此图不会重新生成已完成的空间图。</small>
-          )}
-          {project.phase === 'decision' && shown === latest && (
-            <>
-              <div className="dp-actions">
-                <button
-                  className="dp-primary"
-                  disabled={sending}
-                  onClick={() => void act('approve', { image: current.image })}
-                >
-                  使用这版鸟瞰，进入逐房出图
-                </button>
-                <button
-                  disabled={sending}
-                  aria-expanded={editing}
-                  onClick={() => setEditing(!editing)}
-                >
-                  {editing ? '收起人工修改' : '人工修改'}
-                </button>
-              </div>
-              {editing && <ManualReview base={current.image} sending={sending} act={act} />}
-            </>
-          )}
-          {project.phase === 'decision' && shown !== latest && (
-            <button onClick={() => change(latest)}>返回待确认的鸟瞰版本</button>
           )}
         </>
       )}
-    </section>
-  );
-}
-
-function ManualReview({ base, act, sending }: { base: string; act: Act; sending: boolean }) {
-  const [file, setFile] = useState<File | null>(null),
-    [note, setNote] = useState(''),
-    [error, setError] = useState(''),
-    [reading, setReading] = useState(false);
-  async function submit() {
-    if (!file || reading || sending) return;
-    setError('');
-    setReading(true);
-    try {
-      const { data } = await readImage(file);
-      await act('manual', { image: base, replacement: data, note: note.trim() });
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setReading(false);
-    }
-  }
-  return (
-    <section className="dp-manual">
-      <h3>人工核图与修改</h3>
-      <p>下载当前鸟瞰，对照原图修改后上传。确认后，各空间将以修改稿为参考出图。</p>
-      <label>
-        上传修改稿（PNG / JPG）
-        <input
-          type="file"
-          accept="image/png,image/jpeg"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] || null);
-            setError('');
-          }}
-        />
-      </label>
-      <label>
-        修改说明（选填）
-        <textarea value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button
-        className="dp-primary"
-        disabled={!file || reading || sending}
-        onClick={() => void submit()}
-      >
-        确认修改稿并生成各空间
-      </button>
     </section>
   );
 }

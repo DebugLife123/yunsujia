@@ -96,8 +96,8 @@ try {
       ],
     },
   };
-  const bird = { subject: '全屋鸟瞰', image: 'bird', attempt: 2, status: 'pass', note: '通过' };
-  const room = { subject: '客厅', image: 'room', attempt: 1, status: 'pass', note: '通过' };
+  const bird = { subject: '全屋鸟瞰', image: 'bird', attempt: 1, status: 'unknown', note: '已生成（未复核）', final: true };
+  const room = { subject: '客厅', image: 'room', attempt: 1, status: 'unknown', note: '已生成（未复核）', final: true };
   let submitted,
     publicAnalyses = 0,
     annotations = 0;
@@ -131,12 +131,6 @@ try {
       delete p.retryPhase;
       p.phase = 'rooms';
       p.message = '恢复逐房队列';
-      return route.fulfill({ json: { id } });
-    }
-    if (path.endsWith('/approve')) {
-      p.approved = 'bird';
-      p.phase = 'rooms';
-      p.message = '逐房出图中';
       return route.fulfill({ json: { id } });
     }
     if (path.endsWith('/adopt-edit')) {
@@ -176,7 +170,10 @@ try {
   await right.getByText('正在生成鸟瞰').waitFor();
   assert.deepEqual(submitted.answers, { A: '推拉门', B: '实墙' });
   p.candidates.push(bird);
-  p.phase = 'decision';
+  p.approved = 'bird';
+  p.phase = 'rooms';
+  p.message = '逐房出图中';
+  await right.getByText('逐房出图中').waitFor();
   const strip = page.getByRole('region', { name: '方案预览' });
   await strip.getByRole('button', { name: '全屋鸟瞰 · 已出图' }).click();
   const board = page.locator('.board');
@@ -191,8 +188,6 @@ try {
   assert.equal(imageReads.get(`${endpoint}/image/bird`), 1);
   assert.equal(await strip.getByRole('button', { name: '客厅 · 待返回' }).isEnabled(), false);
   assert.equal(await strip.getByRole('button', { name: /走廊/ }).count(), 0);
-  await strip.getByRole('button', { name: '使用这版鸟瞰，进入逐房出图' }).click();
-  await right.getByText('逐房出图中').waitFor();
   offlineStatus = true;
   await page.getByText(/状态同步暂时中断/).waitFor();
   offlineStatus = false;
