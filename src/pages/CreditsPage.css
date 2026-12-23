@@ -1,0 +1,71 @@
+.credits-page { width: min(1120px, calc(100% - 64px)); margin: 0 auto; padding: 52px 0 80px; }
+.credits-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.credits-heading span, .credits-ledger header span { color: #6a5ad4; font-size: 10px; font-weight: 800; letter-spacing: .16em; }
+.credits-heading h1 { margin-top: 8px; color: #37324a; font-family: var(--font-display); font-size: 36px; }
+.credits-heading p { margin-top: 7px; color: #8d8599; font-size: 14px; }
+.credits-heading button { min-height: 38px; padding: 0 14px; color: #5b48c2; background: #fff; border: 1px solid #ddd7ed; border-radius: 7px; font-size: 12px; font-weight: 700; }
+.credits-summary { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 1px; margin-top: 30px; overflow: hidden; background: #e9e4ef; border: 1px solid #e9e4ef; border-radius: 8px; }
+.credits-summary > * { min-height: 144px; padding: 23px; background: #fff; }
+.credits-summary small { display: block; color: #9c94a7; font-size: 11px; font-weight: 700; }
+.credits-summary strong { display: block; margin-top: 9px; color: #5b48c2; font-family: var(--font-display); font-size: 40px; line-height: 1; }
+.credits-summary span { display: block; margin-top: 10px; color: #91899d; font-size: 12px; }
+.credits-summary p { display: flex; align-items: center; color: #71687d; background: #f5f2fb; font-size: 13px; line-height: 1.7; }
+.credits-error { margin-top: 18px; padding: 12px 14px; color: #a94f52; background: #fff1f1; border: 1px solid #f0d6d6; border-radius: 7px; }
+.credits-ledger { margin-top: 20px; overflow: hidden; background: #fff; border: 1px solid #ebe7f1; border-radius: 8px; }
+.credits-ledger > header { display: flex; align-items: flex-end; justify-content: space-between; padding: 21px 22px; border-bottom: 1px solid #f0edf4; }
+.credits-ledger h2 { margin-top: 6px; color: #4a4456; font-size: 20px; }
+.credits-ledger header small { color: #9c94a7; }
+.credits-rows > div { display: grid; grid-template-columns: 1fr 90px 90px; align-items: center; gap: 16px; min-height: 70px; padding: 12px 22px; border-bottom: 1px solid #f2eff5; }
+.credits-rows > div:last-child { border-bottom: 0; }
+.credits-rows span strong, .credits-rows span small { display: block; }
+.credits-rows span strong { color: #554d60; font-size: 13px; }
+.credits-rows span small { margin-top: 5px; color: #9c94a7; font-size: 11px; }
+.credits-rows b, .credits-rows em { text-align: right; font-style: normal; }
+.credits-rows b.positive { color: #278154; }.credits-rows b.negative { color: #a44f54; }
+.credits-rows em { color: #81798c; font-size: 11px; }
+.credits-empty { padding: 70px 24px; color: #9c94a7; text-align: center; }
+@media (max-width: 720px) { .credits-page { width: calc(100% - 28px); padding-top: 30px; } .credits-summary { grid-template-columns: 1fr; } .credits-summary > * { min-height: 112px; } .credits-rows > div { grid-template-columns: 1fr auto; } .credits-rows em { grid-column: 2; } }
+.credits-recharge { margin-top: 20px; padding: 22px; border: 1px solid #ebe7f1; border-radius: 8px; background: #fff; }
+.credits-recharge-heading, .credits-recharge-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.credits-recharge-heading span { color: #6a5ad4; font-size: 10px; font-weight: 800; }
+.credits-recharge-heading h2 { margin-top: 6px; color: #37324a; font-size: 20px; }
+.credits-recharge-heading small, .credits-recharge-footer p { color: #81798c; font-size: 12px; }
+.credits-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.credits-plans button { min-height: 94px; padding: 16px; border: 1px solid #ded9e8; border-radius: 7px; background: #fff; text-align: left; cursor: pointer; }
+.credits-plans button.selected { border-color: #6652cd; background: #f7f5ff; box-shadow: inset 0 0 0 1px #6652cd; }
+.credits-plans strong, .credits-plans small { display: block; }
+.credits-plans strong { color: #37324a; font-size: 24px; }
+.credits-plans strong span { font-size: 13px; font-weight: 500; }
+.credits-plans small { margin-top: 7px; color: #71687d; font-size: 14px; }
+.credits-recharge-footer { margin-top: 18px; }
+.credits-recharge-footer button, .credits-dialog-primary { min-height: 42px; padding: 0 20px; border: 0; border-radius: 7px; background: #5b48c2; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.credits-dialog-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(28 24 39 / 45%); }
+.credits-dialog { width: min(100%, 420px); padding: 22px; border-radius: 8px; background: #fff; box-shadow: 0 20px 55px rgb(0 0 0 / 18%); }
+.credits-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.credits-dialog h2 { color: #37324a; font-size: 19px; }
+.credits-dialog header button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: transparent; color: #71687d; cursor: pointer; }
+.credits-dialog dl { margin: 20px 0; border-top: 1px solid #ebe7f1; }
+.credits-dialog dl div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ebe7f1; }
+.credits-dialog dt { color: #81798c; }.credits-dialog dd { margin: 0; color: #37324a; font-weight: 700; }
+.credits-dialog p { margin: 18px 0; color: #71687d; font-size: 13px; line-height: 1.6; }
+.credits-dialog-primary { width: 100%; }
+.credits-payment-dialog img { display: block; width: min(100%, 250px); height: auto; margin: 0 auto; }
+.credits-payment-dialog a.credits-dialog-primary { display: grid; place-items: center; text-decoration: none; }
+.credits-payment-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 10px; }
+.credits-dialog-primary:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 720px) { .credits-plans { grid-template-columns: 1fr; } .credits-plans button { min-height: 72px; } .credits-recharge-footer { align-items: stretch; flex-direction: column; } .credits-recharge-footer button { width: 100%; } }
+.credits-orders { margin-top: 20px; padding: 22px; background: #fff; border: 1px solid #ebe7f1; border-radius: 8px; }
+.credits-orders > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.credits-orders h2 { font-size: 20px; color: #37324a; }
+.credits-orders button { padding: 8px 12px; color: #5b48c2; background: #fff; border: 1px solid #ddd7ed; border-radius: 7px; cursor: pointer; }
+.credits-order-list { margin-top: 14px; }
+.credits-order-list article { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid #f0edf4; }
+.credits-order-list article > div { flex: 1; min-width: 0; }
+.credits-order-list strong, .credits-order-list small { display: block; overflow-wrap: anywhere; }
+.credits-order-list small { margin-top: 4px; color: #81798c; font-size: 11px; }
+.credits-order-list span { flex: none; color: #5b48c2; font-size: 13px; font-weight: 700; }
+@media (max-width: 520px) { .credits-order-list article { flex-wrap: wrap; }.credits-order-list article > div { flex-basis: 100%; } }
+
+.credits-summary { grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr); }
+.credits-summary > p { margin:0; align-self:stretch; display:flex; align-items:center; }
+@media (max-width:640px) { .credits-summary { grid-template-columns:1fr; } }

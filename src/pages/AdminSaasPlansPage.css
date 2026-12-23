@@ -1,0 +1,20 @@
+.admin-saas-plan-panel { margin-top: 22px; }
+.admin-saas-plan-table { min-width: 850px; }
+.admin-saas-plan-table td:not(:first-child) { color: var(--admin-text-2); font-variant-numeric: tabular-nums; }
+.admin-saas-plan-table td:first-child small { margin: 5px 0 0; color: var(--admin-text-3); }
+.admin-saas-plan-backdrop { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 24px; background: rgb(17 24 39 / 48%); backdrop-filter: blur(3px); }
+.admin-saas-plan-dialog { width: min(560px, 100%); padding: 24px; color: var(--admin-text); background: #fff; border: 1px solid var(--admin-line); border-radius: var(--admin-radius-card); box-shadow: var(--admin-shadow-pop); }
+.admin-saas-plan-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.admin-saas-plan-dialog h2 { margin-top: 6px; font-size: 21px; }
+.admin-saas-plan-dialog > header button { width: 34px; height: 34px; color: var(--admin-text-2); background: #fff; border: 1px solid var(--admin-line-strong); border-radius: 8px; font-size: 21px; }
+.admin-saas-plan-dialog form > label, .admin-saas-plan-fields label { display: grid; gap: 7px; color: var(--admin-text-2); font-size: 13px; font-weight: 550; }
+.admin-saas-plan-dialog input:not([type="checkbox"]) { width: 100%; min-height: 40px; box-sizing: border-box; padding: 0 11px; color: var(--admin-text); background: #fff; border: 1px solid var(--admin-line-strong); border-radius: 8px; font: inherit; font-variant-numeric: tabular-nums; }
+.admin-saas-plan-dialog input:focus { border-color: var(--admin-primary); outline: 0; box-shadow: 0 0 0 3px rgb(37 99 235 / 10%); }
+.admin-saas-plan-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 16px; }
+.admin-saas-plan-dialog .admin-saas-plan-active { display: flex; align-items: center; gap: 9px; margin-top: 18px; color: var(--admin-text); }
+.admin-saas-plan-dialog input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--admin-primary); }
+.admin-saas-plan-dialog footer { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--admin-line); }
+.admin-saas-plan-dialog footer button { min-height: 40px; padding: 0 15px; color: var(--admin-text-2); background: #fff; border: 1px solid var(--admin-line-strong); border-radius: 8px; font-size: 13px; font-weight: 600; }
+.admin-saas-plan-dialog footer button.primary { color: #fff; background: var(--admin-primary); border-color: var(--admin-primary); }
+.admin-saas-plan-dialog button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 560px) { .admin-saas-plan-dialog { padding: 19px; } .admin-saas-plan-fields { grid-template-columns: 1fr; } .admin-saas-plan-dialog footer button { flex: 1; } }

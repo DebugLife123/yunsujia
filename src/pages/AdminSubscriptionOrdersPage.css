@@ -1,0 +1,314 @@
+.admin-orders-panel .admin-order-rows article { grid-template-columns: minmax(180px, 1.5fr) auto minmax(150px, 1fr) 90px 96px; }
+.admin-order-status { display: inline-flex; width: fit-content; align-items: center; min-height: 25px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.admin-order-status.pending { color: #9a6a21; background: #fff7e6; }
+.admin-order-status.paid { color: #287454; background: #edf7f1; }
+.admin-order-status.cancelled { color: #9b3c35; background: #fff2ef; }
+.admin-order-no-action { color: var(--admin-text-3); text-align: center; }
+.admin-order-confirm-backdrop { position: fixed; z-index: 1100; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(7 8 11 / 68%); }
+.admin-order-confirm-dialog { width: min(440px, 100%); padding: 24px; color: #e8e4dc; background: #191b21; border: 1px solid #3b3e46; border-radius: 7px; box-shadow: 0 24px 80px rgb(0 0 0 / 42%); }
+.admin-order-confirm-dialog h2 { margin-top: 8px; color: #f1eee7; font-size: 21px; line-height: 1.35; }
+.admin-order-confirm-dialog > p { margin-top: 9px; color: #a8a6a0; font-size: 13px; line-height: 1.65; }
+.admin-order-confirm-dialog dl { display: grid; gap: 12px; margin: 21px 0 0; padding: 16px 0; border-top: 1px solid #30333a; border-bottom: 1px solid #30333a; }
+.admin-order-confirm-dialog dl > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
+.admin-order-confirm-dialog dt { color: #96969a; font-size: 12px; }
+.admin-order-confirm-dialog dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: #eeeae2; font-size: 13px; font-weight: 650; }
+.admin-order-confirm-dialog dl > div:nth-child(3) dd { color: #f0c275; font-size: 16px; }
+.admin-order-confirm-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
+.admin-order-confirm-actions button { min-height: 38px; padding: 0 15px; color: #d2cec6; background: #202228; border: 1px solid #42454d; border-radius: 4px; font-size: 12px; font-weight: 700; }
+.admin-order-confirm-actions button.primary { color: #17191f; background: #edc477; border-color: #edc477; }
+.admin-order-confirm-actions button:disabled { opacity: .55; cursor: wait; }
+.admin-order-confirm-actions button:focus-visible { outline: 2px solid #edc477; outline-offset: 3px; }
+@media (max-width: 480px) { .admin-order-confirm-dialog { padding: 20px; } .admin-order-confirm-actions button { flex: 1; } }
+@media (max-width: 860px) { .admin-orders-panel .admin-order-rows { overflow-x: auto; } .admin-orders-panel .admin-order-rows article { min-width: 720px; } }
+
+.admin-page .admin-order-confirm-backdrop { background: rgb(17 24 39 / 45%); backdrop-filter: blur(3px); }
+.admin-page .admin-order-confirm-dialog { color: var(--admin-text); background: #fff; border: 1px solid var(--admin-line); border-radius: 14px; box-shadow: var(--admin-shadow-pop); }
+.admin-page .admin-order-confirm-dialog h2 { color: var(--admin-text); font-size: 21px; font-weight: 700; }
+.admin-page .admin-order-confirm-dialog > p { color: var(--admin-text-2); font-size: 14px; }
+.admin-page .admin-order-confirm-dialog dl { border-color: var(--admin-line); }
+.admin-page .admin-order-confirm-dialog dt { color: var(--admin-text-2); }
+.admin-page .admin-order-confirm-dialog dd { color: #34445a; }
+.admin-page .admin-order-confirm-dialog dl > div:nth-child(3) dd { color: var(--admin-primary); font-variant-numeric: tabular-nums; }
+.admin-page .admin-order-confirm-actions button { min-height: 40px; padding: 0 15px; color: #52627a; background: #fff; border: 1px solid var(--admin-line-strong); border-radius: 8px; font-size: 13px; font-weight: 600; }
+.admin-page .admin-order-confirm-actions button.primary { color: #fff; background: var(--admin-primary); border-color: var(--admin-primary); }
+.admin-page .admin-order-confirm-actions button:focus-visible { outline-color: var(--admin-primary); }
+
+/* Subscription order workspace. Keep the order list dense while giving search
+   and detail review the same quiet, light treatment as the rest of admin. */
+.admin-page .admin-orders-panel {
+  overflow: hidden;
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-card);
+  box-shadow: var(--admin-shadow-card);
+}
+
+.admin-page .admin-orders-panel > header {
+  align-items: center;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-page .admin-orders-panel > header h2 {
+  color: var(--admin-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.admin-page .admin-orders-panel > header > span {
+  color: var(--admin-text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-orders-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px 22px;
+  background: #fbfcfe;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-orders-toolbar label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--admin-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-orders-toolbar label:first-child { width: min(360px, 34vw); }
+
+.admin-orders-toolbar input,
+.admin-orders-toolbar select {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--admin-text);
+  background: #fff;
+  border: 1px solid var(--admin-line-strong);
+  border-radius: var(--admin-radius-control);
+  font: inherit;
+  font-size: 13px;
+  outline: 0;
+}
+
+.admin-orders-toolbar input:focus,
+.admin-orders-toolbar select:focus {
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+
+.admin-orders-toolbar select { min-width: 150px; }
+
+.admin-orders-primary,
+.admin-orders-secondary {
+  min-height: 40px;
+  padding: 0 17px;
+  border-radius: var(--admin-radius-control);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-orders-primary {
+  color: #fff;
+  background: var(--admin-primary);
+  border: 1px solid var(--admin-primary);
+  box-shadow: 0 1px 2px rgb(37 99 235 / 18%);
+}
+
+.admin-orders-primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+
+.admin-orders-secondary {
+  color: var(--admin-text-2);
+  background: #fff;
+  border: 1px solid var(--admin-line-strong);
+}
+
+.admin-orders-secondary:hover:not(:disabled) { color: var(--admin-primary); border-color: #c8daf5; background: var(--admin-primary-soft); }
+
+.admin-orders-primary:disabled,
+.admin-orders-secondary:disabled { cursor: wait; opacity: .55; }
+
+.admin-page .admin-orders-panel .admin-order-rows { padding: 0 22px; }
+.admin-page .admin-orders-panel .admin-order-rows article {
+  grid-template-columns: minmax(180px, 1.5fr) auto minmax(150px, 1fr) 90px 156px;
+  min-height: 74px;
+  gap: 16px;
+  border-color: var(--admin-line);
+}
+
+.admin-page .admin-orders-panel .admin-order-rows article:last-child { border-bottom: 0; }
+.admin-page .admin-orders-panel .admin-order-rows article strong { color: var(--admin-text); }
+.admin-page .admin-orders-panel .admin-order-rows article small,
+.admin-page .admin-orders-panel .admin-order-rows article time { color: var(--admin-text-2); }
+
+.admin-order-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-page .admin-order-actions button {
+  min-height: 34px;
+  padding: 0 11px;
+  color: var(--admin-primary);
+  background: #fff;
+  border: 1px solid #cddcf2;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.admin-page .admin-order-actions button:hover:not(:disabled) {
+  background: var(--admin-primary-soft);
+  border-color: #b8cdf5;
+}
+
+.admin-page .admin-order-detail-button { color: var(--admin-text-2) !important; border-color: var(--admin-line-strong) !important; }
+.admin-page .admin-order-detail-button:hover { color: var(--admin-primary) !important; }
+
+.admin-order-detail-backdrop {
+  position: fixed;
+  z-index: 1120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(17 24 39 / 44%);
+  backdrop-filter: blur(3px);
+}
+
+.admin-order-detail-dialog {
+  width: min(780px, 100%);
+  max-height: min(820px, calc(100dvh - 48px));
+  overflow: auto;
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-card);
+  box-shadow: var(--admin-shadow-pop);
+}
+
+.admin-order-detail-dialog > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 26px 18px;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-order-detail-dialog > header h2 {
+  margin-top: 6px;
+  color: var(--admin-text);
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.admin-order-detail-dialog > header p { margin-top: 7px; color: var(--admin-text-2); font-size: 13px; }
+
+.admin-order-detail-dialog > header > button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  color: var(--admin-text-2);
+  background: #fff;
+  border: 1px solid var(--admin-line-strong);
+  border-radius: 8px;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-order-detail-dialog > header > button:hover { color: var(--admin-primary); background: var(--admin-primary-soft); border-color: #c8daf5; }
+
+.admin-order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
+  margin: 0;
+  padding: 0 26px;
+}
+
+.admin-order-detail-grid > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 54px;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-order-detail-grid dt { color: var(--admin-text-2); font-size: 12px; }
+.admin-order-detail-grid dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--admin-text); font-size: 13px; font-weight: 600; }
+.admin-order-detail-price { color: var(--admin-primary) !important; font-size: 16px !important; font-variant-numeric: tabular-nums; }
+
+.admin-order-subscription-section,
+.admin-order-history {
+  margin: 22px 26px 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-order-subscription-section h3,
+.admin-order-history h3 { margin-bottom: 10px; color: var(--admin-text); font-size: 15px; font-weight: 700; }
+.admin-order-subscription-section .admin-order-detail-grid { padding: 0; }
+.admin-order-detail-empty { margin: 0; padding: 13px 14px; color: var(--admin-text-2); background: #f7f9fc; border-radius: 8px; font-size: 13px; }
+
+.admin-order-history { padding-bottom: 24px; }
+.admin-order-history > div { display: grid; gap: 8px; }
+.admin-order-history button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 12px;
+  color: var(--admin-text);
+  background: #fbfcfe;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-order-history button:hover { background: var(--admin-primary-soft); border-color: #c8daf5; }
+.admin-order-history button span:first-child { min-width: 0; }
+.admin-order-history button strong,
+.admin-order-history button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-order-history button strong { font-size: 13px; font-weight: 650; }
+.admin-order-history button small { margin-top: 4px; color: var(--admin-text-2); font-size: 11px; }
+.admin-order-history button > b { min-width: 72px; color: var(--admin-primary); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .admin-orders-toolbar { align-items: stretch; flex-wrap: wrap; }
+  .admin-orders-toolbar label:first-child { width: min(100%, 360px); flex: 1 1 280px; }
+  .admin-orders-toolbar label:nth-child(2) { flex: 1 1 150px; }
+  .admin-page .admin-orders-panel .admin-order-rows { overflow-x: auto; }
+  .admin-page .admin-orders-panel .admin-order-rows article { min-width: 760px; }
+}
+
+@media (max-width: 620px) {
+  .admin-orders-toolbar { padding: 14px 16px; }
+  .admin-orders-toolbar label:first-child,
+  .admin-orders-toolbar label:nth-child(2),
+  .admin-orders-primary,
+  .admin-orders-secondary { width: 100%; flex: 1 1 100%; }
+  .admin-page .admin-orders-panel > header { align-items: flex-start; flex-direction: column; gap: 8px; padding: 17px 16px 14px; }
+  .admin-page .admin-orders-panel .admin-order-rows { padding: 0 16px; }
+  .admin-order-detail-backdrop { padding: 10px; place-items: end center; }
+  .admin-order-detail-dialog { max-height: calc(100dvh - 20px); border-radius: 12px; }
+  .admin-order-detail-dialog > header { padding: 19px 16px 15px; }
+  .admin-order-detail-grid { grid-template-columns: 1fr; padding: 0 16px; }
+  .admin-order-subscription-section,
+  .admin-order-history { margin-inline: 16px; }
+  .admin-order-history button { grid-template-columns: minmax(0, 1fr) auto; }
+  .admin-order-history button > b { grid-column: 2; grid-row: 1; }
+}

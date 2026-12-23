@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: decoration
+      POSTGRES_USER: decoration
+      POSTGRES_PASSWORD: decoration
+    ports:
+      - "${POSTGRES_HOST_PORT:-55432}:5432"
+    volumes:
+      - decoration-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U decoration -d decoration"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  decoration-postgres-data:

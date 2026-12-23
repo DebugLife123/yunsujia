@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="217 266 593 478">
+  <defs>
+    <path id="house" pathLength="1" d="M235 465 435 289q5-5 10 0l200 176v253q0 5-5 5H496q-5 0-5-5V564q0-6-6-6h-90q-6 0-6 6v154q0 5-5 5H240q-5 0-5-5Z"/>
+    <path id="arrow" d="m310 468 125-111q4-4 9 0l126 111q4 4 0 8l-11 12q-3 4-7 1l-99-86v102q0 5-5 5h-16q-6 0-6-5V403l-98 86q-3 3-7-1l-11-12q-4-4 0-8Z"/>
+    <rect id="cap" x="679" y="325" width="113" height="41" rx="4"/>
+    <path id="stem" d="M715 398h42q4 0 4 4v277q0 3 3 3h24q4 0 4 4v33q0 4-4 4H683q-4 0-4-4v-33q0-4 4-4h25q3 0 3-3V402q0-4 4-4Z"/>
+    <path id="copper" d="M711 528h50v13h-50Z"/>
+  </defs>
+  <g fill="#192936"><use href="#house"/><use href="#arrow" fill="#e1cfb7"/><use href="#cap"/><use href="#stem"/><use href="#copper" fill="#866349"/></g>
+</svg>

@@ -1,0 +1,158 @@
+/* Adapted from architect-ai-desktop-demo/styles.css (20260813 handoff),
+   Header and pill navigation: dimensions, colors, circle expansion and rolling labels.
+   Scoped to .jyz-header; disclosure panels connect the existing React routes. */
+.jyz-header {
+  position: fixed; z-index: 200; top: 0; left: 0; right: 0; height: 68px;
+  padding: 0 18px; display: grid; grid-template-columns: auto 1fr auto;
+  align-items: center; gap: 18px; isolation: isolate;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  color: #fff; border-bottom: 1px solid rgba(255,255,255,.18);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  transition: background .25s, color .25s, box-shadow .25s;
+}
+.jyz-header *, .jyz-header *::before, .jyz-header *::after { box-sizing: border-box; }
+.jyz-header a { text-decoration: none; }
+.jyz-header button { font: inherit; cursor: pointer; border: 0; }
+.jyz-header [hidden] { display: none !important; }
+.jyz-header.scrolled { color: #17212b; background: #fff; box-shadow: 0 8px 30px rgba(24,38,49,.08); border-color: rgba(23,33,43,.08); }
+.jyz-header .brand { display: inline-flex; align-items: center; gap: 11px; color: inherit; white-space: nowrap; }
+.jyz-header .brand-name { font-family: "Tiejili SC", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 24px; font-weight: 400; line-height: 1; letter-spacing: 0; }
+.jyz-header .brand-mark { display: grid; place-items: center; flex: none; width: 42px; height: 42px; }
+.jyz-header .brand-mark svg { width: 42px; height: 42px; }
+.jyz-header .main-nav {
+  --nav-surface: rgba(10,20,28,.44); --nav-border: rgba(255,255,255,.16);
+  --nav-text: #f7fafc; --nav-hover-bg: #f7fafc; --nav-hover-text: #17212b;
+  --nav-active-bg: #168be8; --nav-active-text: #fff;
+  min-width: 0; width: max-content; height: 68px; display: flex; align-items: center;
+  gap: 5px; padding: 12px 8px; color: var(--nav-text); background: var(--nav-surface);
+  border: 1px solid var(--nav-border); border-radius: 34px; backdrop-filter: blur(14px);
+  white-space: nowrap; animation: jyz-pill-nav-reveal .55s cubic-bezier(.22,1,.36,1) both;
+}
+.jyz-header.scrolled .main-nav {
+  --nav-surface: #eef2f5; --nav-border: #dce3e8; --nav-text: #2f3c47;
+  --nav-hover-bg: #17212b; --nav-hover-text: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.82);
+}
+.jyz-header .pill-nav-slot { position: relative; display: flex; height: 42px; }
+.jyz-header .pill-nav-item {
+  height: 42px; padding: 0 17px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--nav-text); background: transparent; border-radius: 999px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; transition: color .2s,background .22s;
+}
+.jyz-header .pill-nav-item.is-active { color: var(--nav-active-text); background: var(--nav-active-bg); box-shadow: 0 5px 14px rgba(22,139,232,.22); }
+.jyz-header :is(a,button):focus-visible { outline: 2px solid #8cc8f6; outline-offset: 2px; }
+.jyz-header .nav-chevron { width: 13px; height: 13px; }
+.jyz-header .pill-animated { --pill-travel: 50px; --pill-origin-y: 50px; position: relative; overflow: hidden; isolation: isolate; }
+.jyz-header .pill-hover-circle {
+  position: absolute; z-index: 0; left: 50%; bottom: -10px; border-radius: 50%;
+  background: var(--nav-hover-bg); transform: translateX(-50%) scale(0);
+  transform-origin: 50% var(--pill-origin-y); transition: transform .34s cubic-bezier(.22,1,.36,1);
+  pointer-events: none; will-change: transform;
+}
+.jyz-header .pill-label-stack { position: relative; z-index: 1; display: inline-block; line-height: 1; }
+.jyz-header .pill-label, .jyz-header .pill-label-hover {
+  display: inline-flex; align-items: center; gap: 6px; line-height: 1;
+  transition: transform .34s cubic-bezier(.22,1,.36,1),opacity .24s ease; will-change: transform,opacity;
+}
+.jyz-header .pill-label-hover { position: absolute; left: 0; top: 0; color: var(--nav-hover-text); opacity: 0; transform: translateY(var(--pill-travel)); }
+.jyz-header .pill-animated:hover .pill-hover-circle, .jyz-header .pill-animated:focus-visible .pill-hover-circle { transform: translateX(-50%) scale(1.2); }
+.jyz-header .pill-animated:hover .pill-label, .jyz-header .pill-animated:focus-visible .pill-label { transform: translateY(calc(var(--pill-travel) * -1)); }
+.jyz-header .pill-animated:hover .pill-label-hover, .jyz-header .pill-animated:focus-visible .pill-label-hover { opacity: 1; transform: translateY(0); }
+.jyz-header .header-actions { position: relative; display: flex; align-items: center; gap: 8px; }
+.jyz-header .header-pill-action { --nav-hover-bg: #17212b; --nav-hover-text: #fff; display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 20px; color: #17212b; background: rgba(255,255,255,.9); border-radius: 999px; font-size: 14px; font-weight: 650; white-space: nowrap; transition: transform .2s,background .2s,color .2s; animation: jyz-pill-nav-reveal .55s cubic-bezier(.22,1,.36,1) both; }
+.jyz-header .header-pill-action svg { width: 18px; height: 18px; }
+.jyz-header .header-icon-action, .jyz-header .mobile-nav-toggle { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; color: #17212b; background: rgba(255,255,255,.94); border: 1px solid rgba(220,227,232,.92); border-radius: 6px; box-shadow: 0 5px 16px rgba(23,33,43,.08); }
+.jyz-header .header-icon-action svg, .jyz-header .mobile-nav-toggle svg { width: 20px; height: 20px; }
+.jyz-header .header-icon-action:hover { background: #eef2f5; }
+.jyz-header .mobile-nav-toggle, .jyz-header .mobile-nav-action { display: none; }
+.jyz-header .account-menu { position: relative; flex: none; }
+.jyz-header .account-trigger { width: 42px; height: 42px; display: grid; place-items: center; padding: 2px; overflow: hidden; color: #1676bb; background: rgba(255,255,255,.94); border: 1px solid rgba(220,227,232,.92); border-radius: 50%; box-shadow: 0 5px 16px rgba(23,33,43,.12); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.jyz-header .account-trigger:hover, .jyz-header .account-trigger:focus-visible, .jyz-header .account-menu.is-open .account-trigger { transform: translateY(-2px); border-color: #8cc8f6; box-shadow: 0 8px 22px rgba(23,33,43,.18), 0 0 0 3px rgba(22,139,232,.12); }
+.jyz-header .account-trigger img, .jyz-header .account-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.jyz-header .account-popover, .jyz-header .nav-dropdown { position: absolute; z-index: 60; top: calc(100% + 12px); width: 292px; padding: 14px; color: #17212b; background: #fff; border: 1px solid #dce3e8; border-radius: 8px; box-shadow: 0 20px 52px rgba(23,33,43,.2); animation: jyz-account-popover-enter 220ms cubic-bezier(.22,1,.36,1) both; }
+.jyz-header .account-popover { right: 0; transform-origin: top right; }
+.jyz-header .nav-dropdown { left: 0; top: calc(100% + 20px); width: 304px; transform-origin: top left; }
+.jyz-header .dropdown-heading { margin: 0 0 8px; padding: 0 8px; color: #81909b; font-size: 11px; letter-spacing: 2px; }
+.jyz-header .dropdown-link { display: flex; align-items: center; gap: 12px; padding: 12px 8px; color: #17212b; border-radius: 6px; }
+.jyz-header .dropdown-link:hover, .jyz-header .dropdown-link.is-active { background: #eef5fa; }
+.jyz-header .dropdown-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: #168be8; background: #eaf4fc; border-radius: 6px; }
+.jyz-header .dropdown-icon svg { width: 19px; height: 19px; }
+.jyz-header .dropdown-link strong, .jyz-header .dropdown-link small { display: block; }
+.jyz-header .dropdown-link strong { font-size: 14px; font-weight: 600; }
+.jyz-header .dropdown-link small { margin-top: 5px; color: #778590; font-size: 11px; }
+.jyz-header .dropdown-arrow { margin-left: auto; color: #93a0a9; }
+.jyz-header .account-summary { min-height: 74px; display: flex; align-items: center; gap: 13px; padding: 11px 12px; background: #f4f7f9; border: 1px solid #dce3e8; border-radius: 6px; }
+.jyz-header .account-avatar { flex: none; width: 46px; height: 46px; display: grid; place-items: center; overflow: hidden; color: #1676bb; background: #e7f2fb; border: 1px solid #dce3e8; border-radius: 50%; }
+.jyz-header .account-identity { min-width: 0; display: grid; gap: 5px; }
+.jyz-header .account-identity strong { overflow: hidden; font-size: 16px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.jyz-header .account-identity span { color: #778590; font-size: 12px; }
+.jyz-header .account-actions-list { margin-top: 12px; padding-bottom: 8px; border-bottom: 1px solid #dce3e8; }
+.jyz-header .account-action { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 13px; padding: 0 12px; color: #62717d; background: transparent; border-radius: 5px; text-align: left; font-size: 15px; transition: color .18s ease, background .18s ease; }
+.jyz-header .account-action svg { flex: none; width: 20px; height: 20px; }
+.jyz-header .account-action:hover, .jyz-header .account-action:focus-visible { color: #17212b; background: #f4f7f9; }
+.jyz-header .account-action-arrow { margin-left: auto; color: #93a0a9; font-size: 22px; line-height: 1; }
+.jyz-header .account-logout { margin-top: 8px; }
+.jyz-header.business-header .pill-nav-item { padding-inline: 12px; font-size: 13px; }
+@keyframes jyz-account-popover-enter { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes jyz-pill-nav-reveal { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 1100px) {
+  .jyz-header { grid-template-columns: auto 1fr; gap: 12px; padding: 0 16px; }
+  .jyz-header .header-actions { justify-content: flex-end; }
+  .jyz-header .mobile-nav-toggle { display: grid; }
+  .jyz-header .main-nav { position: absolute; z-index: 55; top: calc(100% + 8px); left: 14px; right: 14px; width: auto; height: auto; max-height: calc(100dvh - 92px); display: none; flex-direction: column; align-items: stretch; gap: 7px; padding: 10px; overflow-y: auto; border-radius: 8px; background: rgba(12,23,31,.98); box-shadow: 0 18px 42px rgba(5,12,17,.28); animation: jyz-account-popover-enter 220ms cubic-bezier(.22,1,.36,1) both; }
+  .jyz-header.scrolled .main-nav { background: #eef2f5; box-shadow: 0 18px 42px rgba(23,33,43,.16); }
+  .jyz-header.mobile-nav-open .main-nav { display: flex; }
+  .jyz-header .pill-nav-slot { display: flex; flex-direction: column; height: auto; width: 100%; }
+  .jyz-header .pill-nav-item { flex: none; width: 100%; padding: 0 12px; }
+  .jyz-header .nav-dropdown { position: static; width: 100%; margin-top: 7px; box-shadow: none; white-space: normal; }
+  .jyz-header .mobile-nav-action { display: inline-flex; gap: 8px; color: #17212b; background: #f7fafc; border: 1px solid #d2dce3; }
+  .jyz-header .mobile-nav-action svg { width: 17px; height: 17px; }
+}
+@media (max-width: 600px) {
+  .jyz-header { padding: 0 12px; gap: 8px; }
+  .jyz-header .brand { gap: 6px; }
+  .jyz-header .brand-name { font-size: 21px; }
+  .jyz-header .brand-mark, .jyz-header .brand-mark svg { width: 36px; height: 36px; }
+  .jyz-header .header-actions { gap: 6px; }
+  .jyz-header .header-pill-action { padding-inline: 10px; font-size: 12px; }
+  .jyz-header .brand-name { font-size: 18px; }
+  .jyz-header .brand-mark, .jyz-header .brand-mark svg { width: 28px; height: 28px; }
+  .jyz-header .theme-toggle, .jyz-header .mobile-nav-toggle { width: 34px; }
+  .jyz-header .account-button-name { max-width: 72px; }
+  .jyz-header .account-popover { position: fixed; top: 76px; right: 12px; width: min(292px, calc(100vw - 24px)); }
+}
+.jyz-header .header-pill-action:hover { transform: translateY(-2px); }
+.jyz-header.scrolled .header-membership { background: #fff; box-shadow: inset 0 0 0 1px #dce3e8; }
+.jyz-header .auth-action { --nav-hover-bg: #168be8; --nav-hover-text: #fff; color: #fff; background: rgba(23,33,43,.92); }
+.jyz-header .header-membership { animation-delay: .05s; padding-inline: 14px; }
+@media (max-width: 600px) {
+  .jyz-header .header-actions :is(.theme-toggle,.account-trigger,.mobile-nav-toggle) { width: 34px; height: 34px; }
+  .jyz-header .header-actions .header-pill-action { height: 34px; padding-inline: 9px; }
+}
+.jyz-header .auth-action { animation-delay: .1s; }
+.jyz-header .membership-icon { flex: none; width: 18px; height: 18px; object-fit: contain; }
+.jyz-header .account-button-name { display: inline-block; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jyz-header .theme-toggle { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; overflow: hidden; color: #17212b; background: rgba(255,255,255,.92); border: 1px solid rgba(220,227,232,.92); border-radius: 6px; box-shadow: 0 5px 16px rgba(23,33,43,.08); transition: transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.jyz-header .theme-toggle:hover { transform: translateY(-2px); background: #fff; border-color: #cbd6de; box-shadow: 0 8px 20px rgba(23,33,43,.13); }
+.jyz-header .theme-icon-frame { position: relative; width: 20px; height: 20px; }
+.jyz-header .theme-icon { position: absolute; inset: 0; width: 20px; height: 20px; object-fit: contain; transition: opacity .28s ease,transform .48s cubic-bezier(.22,1,.36,1); }
+.jyz-header .theme-icon-sun { opacity: 1; transform: rotate(0) scale(1); }
+.jyz-header .theme-icon-moon { opacity: 0; transform: rotate(-90deg) scale(.55); }
+@media (max-width: 600px) {
+  .jyz-header .theme-toggle { width: 34px; }
+  .jyz-header .account-button-name { max-width: 72px; }
+}
+@media (max-width: 370px) {
+  .jyz-header .brand-mark { display: none; }
+  .jyz-header .header-actions { gap: 4px; }
+  .jyz-header .header-pill-action { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jyz-header, .jyz-header *, .jyz-header *::before, .jyz-header *::after { animation: none !important; transition: none !important; }
+}
+
+.jyz-header .dropdown-link .nav-hot {
+  display: inline-block; margin-inline-start: 7px; padding: 2px 5px; vertical-align: middle;
+  border-radius: 4px; background: #b82535; color: #fff;
+  font: 700 10px/1.1 system-ui, sans-serif; letter-spacing: .04em;
+}

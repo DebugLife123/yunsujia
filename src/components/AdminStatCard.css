@@ -1,0 +1,23 @@
+.admin-stat-card { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; min-height: 132px; padding: 20px 22px; box-sizing: border-box; background: var(--admin-surface); border: 1px solid var(--admin-line); border-radius: var(--admin-radius-card); box-shadow: var(--admin-shadow-card); }
+.admin-stat-card-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 12px; }
+.admin-stat-card-icon svg { width: 22px; height: 22px; }
+.admin-stat-card.is-blue { color: var(--admin-primary); }
+.admin-stat-card.is-green { color: var(--admin-success); }
+.admin-stat-card.is-orange { color: var(--admin-warning); }
+.admin-stat-card.is-violet { color: var(--admin-violet); }
+.admin-stat-card.is-blue .admin-stat-card-icon { background: var(--admin-primary-soft); }
+.admin-stat-card.is-green .admin-stat-card-icon { background: var(--admin-success-soft); }
+.admin-stat-card.is-orange .admin-stat-card-icon { background: var(--admin-warning-soft); }
+.admin-stat-card.is-violet .admin-stat-card-icon { background: var(--admin-violet-soft); }
+.admin-stat-card-copy { display: grid; align-content: start; min-width: 0; }
+.admin-stat-card-label { color: var(--admin-text-2); font-size: 13px; }
+.admin-stat-card-copy > strong { margin-top: 8px; color: var(--admin-text); font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.admin-stat-card-copy > small { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 12px; }
+.admin-stat-card-copy > small b { font-weight: 600; }
+.admin-stat-card-copy > small.is-up { color: var(--admin-success); }
+.admin-stat-card-copy > small.is-down { color: #dc2626; }
+.admin-stat-card-copy > small span { color: var(--admin-text-3); }
+.admin-stat-card-trend { position: absolute; right: 18px; bottom: 14px; width: 88px; height: 42px; opacity: .9; }
+.admin-stat-card-skeleton { width: min(120px, 80%); height: 19px; margin-top: 12px; background: #eef1f6; border-radius: 5px; animation: admin-skeleton 1.2s ease-in-out infinite alternate; }
+@keyframes admin-skeleton { to { opacity: .45; } }
+@media (max-width: 620px) { .admin-stat-card { min-height: 116px; padding: 16px; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; } .admin-stat-card-icon { width: 40px; height: 40px; } .admin-stat-card-copy > strong { font-size: 24px; } .admin-stat-card-trend { width: 68px; right: 10px; bottom: 8px; } }

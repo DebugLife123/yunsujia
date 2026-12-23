@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "project_id": null,
+  "name": "TEMPLATE",
+  "created_at": null,
+  "mode": "direct_ai",
+  "resolution_mode": "native",
+  "cad_revision": null,
+  "reference_revision": null,
+  "capabilities": {
+    "cad_read": {
+      "status": "unknown",
+      "evidence": [],
+      "detail": ""
+    },
+    "image_view": {
+      "status": "unknown",
+      "evidence": [],
+      "detail": ""
+    },
+    "image_generate": {
+      "status": "unknown",
+      "evidence": [],
+      "detail": ""
+    },
+    "image_edit": {
+      "status": "unknown",
+      "evidence": [],
+      "detail": ""
+    },
+    "panorama_view": {
+      "status": "unknown",
+      "evidence": [],
+      "detail": ""
+    }
+  },
+  "authorization": {
+    "external_upload_approved": false,
+    "service": null,
+    "max_paid_calls": 0,
+    "max_paid_cost": null,
+    "currency": null,
+    "paid_calls_used": 0,
+    "paid_cost_used": 0,
+    "approval_evidence": null
+  },
+  "gates": {
+    "intake": {
+      "status": "pending",
+      "evidence": [],
+      "note": ""
+    },
+    "capabilities": {
+      "status": "pending",
+      "evidence": [],
+      "note": ""
+    },
+    "birdseye": {
+      "status": "pending",
+      "evidence": [],
+      "note": ""
+    },
+    "rooms": {
+      "status": "pending",
+      "evidence": [],
+      "note": ""
+    },
+    "panoramas": {
+      "status": "pending",
+      "evidence": [],
+      "note": ""
+    },
+    "final": {
+      "status": "pending",
+      "evidence": [],
+      "note": ""
+    }
+  },
+  "requested_outputs": {
+    "birdseye": 1,
+    "rooms": [],
+    "panoramas": []
+  },
+  "outputs": [],
+  "blockers": []
+}

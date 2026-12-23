@@ -1,0 +1,97 @@
+.admin-company-detail { padding-bottom: 60px; }
+.admin-detail-back { margin: 24px 0 18px; padding: 0; color: #eabf78; background: transparent; border: 0; font: inherit; font-size: 12px; cursor: pointer; }
+.admin-detail-back:hover { color: #f2cb8d; }
+.admin-detail-section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+.admin-company-section { min-width: 0; margin-top: 14px; padding: 18px 20px; background: #191b21; border: 1px solid #2d3038; border-radius: 6px; }
+.admin-detail-section-grid > .admin-company-section { margin-top: 0; }
+.admin-company-section > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; padding-bottom: 11px; border-bottom: 1px solid #2c2f36; }
+.admin-company-section > header h2 { margin-top: 4px; color: #f1eee7; font-size: 16px; font-weight: 500; }
+.admin-company-section > header h2 small { margin-left: 5px; color: #eabf78; font-size: 11px; }
+.admin-company-section dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 18px; margin: 0; }
+.admin-company-section dl > div { min-width: 0; }
+.admin-company-section dt { margin-bottom: 5px; color: #85868d; font-size: 10px; }
+.admin-company-section dd { margin: 0; overflow-wrap: anywhere; color: #dedad2; font-size: 12px; line-height: 1.55; }
+.admin-company-intro { margin-top: 16px; padding-top: 13px; color: #b9b6ae; border-top: 1px solid #2c2f36; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+.admin-company-muted { color: #85868d; font-size: 12px; }
+.admin-company-documents { margin-top: 14px; }
+.admin-company-file-list, .admin-company-assets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.admin-company-file-list > button, .admin-company-assets > button { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 10px 12px; text-align: left; color: #c7c3ba; background: #15171c; border: 1px solid #32353d; border-radius: 5px; cursor: pointer; }
+.admin-company-file-list > button:hover, .admin-company-assets > button:hover { background: #202228; border-color: #51432c; }
+.admin-company-file-list > button:disabled, .admin-company-assets > button:disabled { opacity: .6; cursor: wait; }
+.admin-company-file-list svg, .admin-company-asset-icon svg { flex: 0 0 auto; width: 17px; height: 17px; color: #eabf78; }
+.admin-company-file-list button > span, .admin-company-assets button > span:nth-child(2) { flex: 1; min-width: 0; }
+.admin-company-file-list strong, .admin-company-assets strong { display: block; overflow: hidden; color: #e8e4dc; font-size: 11px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.admin-company-file-list small, .admin-company-assets small { display: block; overflow: hidden; margin-top: 4px; color: #85868d; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-company-file-list em, .admin-company-assets em { flex: 0 0 auto; color: #eabf78; font-size: 10px; font-style: normal; }
+.admin-company-missing { padding: 9px; color: #eda9a2; font-size: 11px; }
+.admin-company-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.admin-company-record { min-width: 0; padding: 12px; background: #15171c; border: 1px solid #30333a; border-radius: 5px; }
+.admin-company-record > strong { color: #e8e4dc; font-size: 12px; font-weight: 500; }
+.admin-company-record p { margin-top: 7px; color: #aaa7a0; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-company-record-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.admin-company-record-title > strong { overflow: hidden; color: #e8e4dc; font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.admin-company-file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.admin-company-file-chips > button { max-width: 100%; overflow: hidden; padding: 5px 7px; color: #eabf78; background: #24221d; border: 1px solid #51432c; border-radius: 4px; font: inherit; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.admin-company-file-chips > button:disabled { opacity: .6; cursor: wait; }
+.admin-company-file-chips > span { color: #777980; font-size: 10px; }
+.admin-company-table-wrap { overflow-x: auto; }
+.admin-company-table-wrap .admin-market-table { min-width: 760px; }
+.admin-company-assets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-company-asset-icon { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; background: #332d22; border-radius: 4px; }
+@media (max-width: 880px) { .admin-company-assets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .admin-detail-section-grid, .admin-company-file-list, .admin-company-card-grid, .admin-company-assets { grid-template-columns: minmax(0, 1fr); } .admin-company-section { padding: 15px; } .admin-company-section dl { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
+.admin-detail-back { margin-top: 18px; color: var(--admin-primary); }
+.admin-detail-back:hover { color: #1d4ed8; }
+.admin-company-section { padding: 20px; background: var(--admin-surface); border-color: var(--admin-line); border-radius: var(--admin-radius-card); box-shadow: var(--admin-shadow-card); }
+.admin-company-section > header { border-bottom-color: var(--admin-line); }
+.admin-company-section > header h2 { color: var(--admin-text); }
+.admin-company-section > header h2 small { color: var(--admin-primary); }
+.admin-company-section dt, .admin-company-muted { color: var(--admin-text-2); }
+.admin-company-section dd { color: #53647b; }
+.admin-company-intro { color: #53647b; border-top-color: var(--admin-line); }
+.admin-company-file-list > button, .admin-company-assets > button { color: #43536a; background: #fbfcfe; border-color: var(--admin-line); border-radius: 9px; }
+.admin-company-file-list > button:hover, .admin-company-assets > button:hover { background: #f7faff; border-color: #cbdcf4; }
+.admin-company-file-list svg, .admin-company-asset-icon svg { color: var(--admin-primary); }
+.admin-company-file-list strong, .admin-company-assets strong { color: var(--admin-text); }
+.admin-company-file-list small, .admin-company-assets small { color: var(--admin-text-3); }
+.admin-company-file-list em, .admin-company-assets em { color: #16804a; }
+.admin-company-missing { color: #b5474f; background: #fff5f5; border: 1px solid #f0d7d9; border-radius: 7px; }
+.admin-company-record { background: #fbfcfe; border-color: var(--admin-line); border-radius: 9px; }
+.admin-company-record > strong, .admin-company-record-title > strong { color: var(--admin-text); }
+.admin-company-record p { color: #53647b; }
+.admin-company-file-chips > button { color: #355f9b; background: var(--admin-primary-soft); border-color: #d9e6fb; border-radius: 7px; }
+.admin-company-file-chips > span { color: var(--admin-text-3); }
+.admin-company-asset-icon { background: var(--admin-primary-soft); border-radius: 8px; }
+
+/* Give the detail page a clearer hierarchy while keeping each section independent. */
+.admin-company-detail > .admin-heading { align-items: flex-start; margin-bottom: 4px; }
+.admin-company-detail > .admin-heading h1 { margin-top: 4px; }
+.admin-company-detail > .admin-heading p { margin-top: 7px; color: var(--admin-text-2); font-size: 13px; }
+.admin-detail-section-grid { gap: 18px; margin-top: 18px; }
+.admin-company-section { padding: 22px; }
+.admin-company-section > header { align-items: flex-start; min-height: 34px; margin-bottom: 17px; }
+.admin-company-section > header h2 { margin: 4px 0 0; font-size: 17px; font-weight: 650; }
+.admin-company-section > header > div { min-width: 0; }
+.admin-company-section dl { gap: 16px 24px; }
+.admin-company-section dt { margin-bottom: 6px; font-size: 11px; }
+.admin-company-section dd { font-size: 13px; line-height: 1.6; }
+.admin-company-intro { margin-top: 18px; padding-top: 15px; font-size: 13px; }
+.admin-company-file-list, .admin-company-assets { gap: 10px; }
+.admin-company-file-list > button, .admin-company-assets > button { min-height: 62px; padding: 11px 13px; }
+.admin-company-file-list strong, .admin-company-assets strong { font-size: 12px; }
+.admin-company-file-list small, .admin-company-assets small { font-size: 11px; }
+.admin-company-card-grid { gap: 10px; }
+.admin-company-record { padding: 14px; }
+.admin-company-record > strong, .admin-company-record-title > strong { font-size: 13px; }
+.admin-company-record p { margin-top: 8px; font-size: 12px; }
+.admin-company-table-wrap .admin-market-table { min-width: 820px; }
+@media (max-width: 880px) {
+  .admin-detail-section-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .admin-company-detail { padding-bottom: 36px; }
+  .admin-company-section { padding: 17px; }
+  .admin-company-section > header { margin-bottom: 14px; }
+  .admin-company-section dl { gap: 13px; }
+}

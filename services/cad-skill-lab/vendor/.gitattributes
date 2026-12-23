@@ -1,0 +1,4 @@
+# Preserve the distributed Skill bytes: manifest hashes must survive Windows checkouts.
+cad-visual-consistency/** -text
+manifest.json -text
+manifest.upstream.json -text

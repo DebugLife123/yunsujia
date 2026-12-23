@@ -1,0 +1,74 @@
+.project-quote-comparison { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border-light); }
+.project-quote-heading, .project-quote-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+}
+.project-quote-heading h4 { font-size: 16px; }
+.project-quote-actions { margin-top: 12px; }
+.project-quote-actions > span, .project-quote-options small { color: var(--color-text-secondary); font-size: 13px; }
+.project-quote-options { display: grid; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
+.project-quote-options li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 14px;
+  padding: 9px 12px; border: 1px solid var(--color-border-light); border-radius: 8px;
+}
+.project-quote-options li:has(input:checked) { border-color: var(--color-primary); background: var(--color-bg-soft, #f7f4fc); }
+.project-quote-options label { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.project-quote-options label > span { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.project-quote-options input { flex: none; width: 17px; height: 17px; accent-color: var(--color-primary); }
+.project-quote-options label strong, .project-quote-option-price b { font-size: 14px; }
+.project-quote-option-price { display: grid; justify-items: end; gap: 3px; font-variant-numeric: tabular-nums; }
+.project-quote-expired { color: #9c4325; font-size: 12px; font-weight: 650; }
+.project-quote-options a, .project-quote-table a { color: var(--color-primary); font-size: 13px; font-weight: 650; text-underline-offset: 3px; }
+.project-quote-options a:hover, .project-quote-table a:hover { text-decoration: underline; }
+.project-quote-feedback { margin: 9px 0; color: var(--color-error); font-size: 14px; }
+.project-quote-dialog {
+  width: min(1010px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+  margin: auto; padding: 0; overflow: auto; border: 1px solid var(--color-border); border-radius: 15px;
+  color: var(--color-text); background: #fff; box-shadow: var(--shadow-xl);
+}
+.project-quote-dialog::backdrop { background: rgb(28 22 42 / 48%); }
+.project-quote-dialog > header, .project-quote-dialog > footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px;
+}
+.project-quote-dialog > header { position: sticky; top: 0; z-index: 3; background: #fff; border-bottom: 1px solid var(--color-border-light); }
+.project-quote-dialog > header > div { min-width: 0; overflow-wrap: anywhere; }
+.project-quote-dialog > header h2 { font-family: var(--font-display); font-size: 22px; }
+.project-quote-dialog > header p { color: var(--color-text-secondary); font-size: 14px; }
+.project-quote-dialog > header button { flex: none; }
+.project-quote-dialog > footer { position: sticky; bottom: 0; z-index: 3; justify-content: flex-end; background: #fff; border-top: 1px solid var(--color-border-light); }
+.project-quote-note { padding: 9px 12px; border-radius: 7px; color: #774d21; background: #fff3e3; font-size: 14px; }
+.project-quote-dialog > .project-quote-note, .project-quote-dialog > .project-quote-feedback { margin: 12px 18px 0; }
+.project-quote-table-area { overflow-x: auto; margin: 12px 18px; border: 1px solid var(--color-border-light); border-radius: 8px; }
+.project-quote-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; text-align: left; }
+.project-quote-table th, .project-quote-table td {
+  min-width: 156px; padding: 10px 12px; vertical-align: top; font-size: 14px; overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--color-border-light); border-right: 1px solid var(--color-border-light);
+}
+.project-quote-table :is(th, td):last-child { border-right: 0; }
+.project-quote-table tbody tr:last-child > * { border-bottom: 0; }
+.project-quote-table thead th { background: #f3eff9; }
+.project-quote-table th:first-child {
+  position: sticky; left: 0; z-index: 1; min-width: 94px; width: 116px; max-width: 116px; background: #f8f6fb;
+}
+.project-quote-table thead th strong { font-size: 16px; }
+.project-quote-table small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; }
+.project-quote-table small:not(.project-quote-expired) { color: var(--color-text-secondary); }
+.project-quote-total-row td { color: var(--color-primary); font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.project-quote-lines { display: grid; list-style: none; margin: 0; padding: 0; }
+.project-quote-lines li { display: grid; gap: 2px; padding: 7px 0; border-bottom: 1px solid var(--color-border-light); }
+.project-quote-lines li:first-child { padding-top: 0; }
+.project-quote-lines li:last-child { border-bottom: 0; padding-bottom: 0; }
+.project-quote-lines li b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.project-quote-lines li span, .project-quote-extras { white-space: pre-wrap; }
+.project-quote-scroll-hint { display: none; color: var(--color-text-secondary); font-size: 12px; }
+.project-quote-dialog :focus-visible, .project-quote-comparison :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (max-width: 650px) {
+  .project-quote-dialog > footer { justify-content: space-between; }
+  .project-quote-scroll-hint { display: block; }
+}
+@media (max-width: 480px) {
+  .project-quote-options li { grid-template-columns: minmax(0, 1fr) auto; }
+  .project-quote-options a { grid-column: 2; justify-self: end; }
+  .project-quote-dialog > header, .project-quote-dialog > footer { padding-inline: 12px; }
+  .project-quote-table-area, .project-quote-dialog > .project-quote-note, .project-quote-dialog > .project-quote-feedback { margin-inline: 12px; }
+  .project-quote-table th, .project-quote-table td { padding: 9px; }
+}

@@ -1,0 +1,13 @@
+interface:
+  display_name: CAD 视觉一致性 · 跨平台分发版
+  short_description: v1.5.13 · Windows 与 Mac 逐房结构复核、可选中转站出图
+  default_prompt: 使用 $cad-visual-consistency 核实 CAD，只集中问影响出图的疑点。按授权先验鸟瞰，我批准后再逐房锁定机位和遮挡。每图先核结构再看风格，结构错重生，外观错局修，整图复检，通过再继续。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

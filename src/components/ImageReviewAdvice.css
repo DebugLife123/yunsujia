@@ -1,0 +1,22 @@
+.desk-image-advice { border: 1px solid #ded4c4; border-radius: 12px; background: #fffdf8; color: #3f352a; overflow-wrap: anywhere; }
+.desk-image-advice > summary { display: flex; align-items: center; gap: 12px; padding: 13px 16px; cursor: pointer; list-style: none; }
+.desk-image-advice > summary::-webkit-details-marker { display: none; }
+.desk-image-advice > summary > svg { flex: none; color: #855e36; }
+.desk-image-advice > summary:focus-visible { outline: 2px solid #855e36; outline-offset: -4px; border-radius: 12px; }
+.desk-image-advice > summary span { flex: 1; }
+.desk-image-advice > summary small { display: block; margin-top: 3px; font-size: 12px; color: #685b4d; }
+.desk-image-advice[open] .desk-advice-chevron { transform: rotate(180deg); }
+.desk-advice-body { padding: 12px 16px 16px; border-top: 1px solid #e9e2d7; font-size: 13px; line-height: 1.6; }
+.desk-advice-body p { margin: 0; }
+.desk-advice-body > p + p { margin-top: 8px; }
+.desk-advice-body ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.desk-advice-body li { padding: 10px 0; border-top: 1px solid #e9e2d7; }
+.desk-advice-body li strong { display: block; margin-bottom: 4px; }
+.desk-advice-body li strong span { display: inline-block; margin-right: 8px; padding: 0 5px; border-radius: 3px; color: #514633; background: #f0e9d9; font-size: 11px; }
+.desk-advice-body li strong span[data-kind="fail"] { color: #77372b; background: #f7e6df; }
+.desk-advice-prompt { margin-top: 8px; }
+.desk-advice-prompt label { display: block; font-weight: 600; }
+.desk-advice-prompt textarea { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 8px; border: 1px solid #ded4c4; border-radius: 6px; background: white; color: inherit; font: inherit; font-weight: 400; resize: vertical; }
+.desk-advice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.desk-advice-actions button { display: inline-flex; min-height: 34px; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #cdb99d; border-radius: 6px; color: #523c26; background: #fff; cursor: pointer; font: inherit; font-weight: 600; }
+.desk-advice-actions button:hover { background: #f7efe2; }

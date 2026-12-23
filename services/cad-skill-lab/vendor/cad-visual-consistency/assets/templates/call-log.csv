@@ -1,0 +1,1 @@
+call_id,date,service,image_id,attempt,input_snapshot_id,input_reference_ids,status,output_file,known_cost,currency_or_quota,unknown_cost_reason,authorization_ref,note

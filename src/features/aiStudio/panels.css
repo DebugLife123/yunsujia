@@ -1,0 +1,77 @@
+.ais button.ais-tool {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 9px;
+  border: 1px solid #dfe4e6; border-radius: 7px; background: white; font-size: 13px; white-space: nowrap;
+}
+.ais button.ais-tool[aria-expanded=true] { border-color: #8b969d; }
+.ais-tool-panel {
+  position: fixed; inset: auto; margin: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain;
+  width: min(468px, calc(100vw - 16px)); padding: 20px; border: 1px solid #e6e8e9; border-radius: 10px;
+  background: white; color: #293743; box-shadow: 0 8px 30px #19293429; font: 400 13px/1.45 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
+.ais-param { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ais-param + .ais-param { margin-top: 16px; }
+.ais .ais-param legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 650; color: #58666f; }
+.ais-param > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ais .ais-param button, .ais .ais-template-grid button {
+  min-height: 40px; padding: 5px; border: 1px solid #e4e7e9; border-radius: 7px; background: #f7f8f8; color: inherit;
+}
+.ais .ais-param button:hover, .ais .ais-template-grid button:hover { border-color: #94a2a9; }
+.ais-param.ratio > div, .ais-param.transparent > div {
+  background: #f6f7f7; padding: 5px; border-radius: 8px; border: 1px solid #e4e7e9; gap: 1px;
+}
+.ais-param.ratio > div { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.ais .ais-param.ratio button { display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 4px; height: 55px; font-size: 12px; padding: 4px 0; border-color: transparent; background: transparent; }
+.ais-param.ratio i { display: block; border: 1.5px solid currentColor; border-radius: 3px; margin-block: auto; }
+.ais-param.ratio svg { margin-block: auto; }
+.ais-param.transparent > div { max-width: 320px; grid-template-columns: 1fr 1fr; padding: 3px; }
+.ais .ais-param.transparent button { min-height: 29px; padding: 2px; border: 0; }
+.ais .ais-param button[aria-pressed=true] { color: white; background: #2e3d49; font-weight: 650; }
+.ais-tool-panel.wide { width: min(760px, calc(100vw - 16px)); padding: 14px; }
+.ais-tool-panel.wide:popover-open { display: flex; overflow: visible; }
+.ais-template-layout { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.ais-template-nav { display: flex; flex: none; align-items: center; gap: 12px; min-width: 0; }
+.ais .ais-template-nav label { display: flex; align-items: center; gap: 7px; flex: 0 0 160px; min-height: 34px; padding: 7px 9px; border: 1px solid #e5e9f0; border-radius: 7px; background: #f5f7fb; }
+.ais-template-nav label svg { flex-shrink: 0; }
+.ais-template-nav input { width: 100%; min-width: 0; border: 0; background: transparent; font: inherit; }
+.ais-template-nav > div { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 3px; overflow-x: auto; scrollbar-width: thin; }
+.ais .ais-template-nav button { flex: 0 0 auto; min-height: 32px; padding: 5px 9px; text-align: center; border-radius: 6px; }
+.ais .ais-template-nav button:hover { background: #f5f7fb; }
+.ais .ais-template-nav button[aria-pressed=true] { background: #ebf1ff; color: #234eae; font-weight: 650; }
+.ais-template-body { min-width: 0; min-height: 0; padding: 10px 2px 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-top: 1px solid #e8ebf0; }
+.ais-template-body header { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 10px; }
+.ais-template-body strong { border-left: 3px solid #33434b; padding-left: 8px; }
+.ais-template-body small { color: #62717b; }
+.ais-template-hover-preview {
+  position: fixed;
+  z-index: 2;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #dfe6e5;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 12px 30px #1929343d;
+  pointer-events: none;
+  font: 400 13px/1.45 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
+.ais-template-hover-preview::backdrop { background: transparent; pointer-events: none; }
+.ais-template-hover-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ais-template-hover-preview strong { position: absolute; inset: auto 0 0; padding: 26px 12px 10px; color: #fff; background: linear-gradient(transparent, #172330c9); text-align: center; font-size: 13px; }
+.ais-template-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.ais .ais-template-grid button { padding-inline: 8px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.ais-template-body p { padding: 24px 0; color: #62717b; text-align: center; }
+.ais-template-load-error { display: grid; justify-items: center; gap: 10px; padding: 24px 8px; color: #8b3c3c; text-align: center; font-size: 12px; }
+.ais-template-load-error button { min-height: 30px; padding: 0 11px; color: #294c43; background: #edf4f1; border: 1px solid #cbdcd5; border-radius: 5px; font: inherit; cursor: pointer; }
+.ais-template-load-error button:hover { background: #e2eee9; }
+@media (max-width: 600px) {
+  .ais-tool-panel { padding: 12px; }
+  .ais-template-layout { gap: 8px; }
+  .ais-template-nav { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .ais .ais-template-nav label { flex: auto; width: 100%; }
+  .ais-template-nav > div { width: 100%; flex-wrap: nowrap; }
+  .ais .ais-template-nav button { padding: 5px; }
+  .ais-template-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ais-param.ratio > div { grid-template-columns: repeat(auto-fit,minmax(31px,1fr)); }
+}

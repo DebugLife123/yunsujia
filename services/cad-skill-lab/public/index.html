@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>云速佳 · Skill 本地实验室</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<aside class="rail"><a class="brand" href="/" aria-label="云速佳本地实验室"><span class="brand-mark">云</span><span>云速佳<small>DESIGN SYSTEMS</small></span></a><div class="rail-section">本地开发 / EXPERIMENT</div><div class="nav-current"><span>◈</span> Skill 实验室 <span class="tiny-label">LOCAL</span></div><p class="rail-note">独立于正式工作台。<br>不连接业务数据库，不改线上。</p><div class="history-head"><span>最近的验证</span><button id="new-task" class="text-button">＋ 新建</button></div><nav id="history" aria-label="任务历史"></nav><div class="rail-bottom"><span class="green-dot"></span> 仅本机访问 · 127.0.0.1<br><small>图纸与生成记录保存在本地<br>模型处理仍使用远程 API</small></div></aside>
+<main>
+<header><div class="breadcrumb">设计工作台 <span>/</span> 本地验证</div><span class="branch">codex/cad-skill-local-agent</span></header>
+<section class="heading"><div><div class="eyebrow">CAD VISUAL CONSISTENCY / 1.5.13</div><h1>让设计流程，真正跑起来<span>。</span></h1><p>保留原版 Skill 的识图、核实与复核能力，在网页里和本地 Codex 协作。</p></div><div class="experiment-badge">独立实验入口<span>不会替换现有生成流程</span></div></section>
+<div class="readiness" id="readiness" aria-live="polite"><span>正在检查本地环境…</span></div>
+<div id="error" role="alert" hidden></div>
+<div class="workspace">
+<section class="panel setup"><div class="panel-title"><span class="step">01</span><h2>准备本次验证</h2><span class="muted">PDF / PNG / JPEG</span></div>
+<form id="create-form">
+<label class="upload"><input id="plan" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple required><span class="upload-icon">⌑</span><strong>选择户型图</strong><span>优先使用你已跑成功的案例</span><small>每个文件 ≤ 16 MB，全部资料 ≤ 28 MB</small></label><div id="plan-names" class="file-names"></div>
+<label class="field">风格参考图 <span class="optional">可选</span><input id="references" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple></label>
+<label class="field" for="brief">设计需求<textarea id="brief" rows="4" maxlength="8000" required placeholder="例如：现代原木风，先核对门窗、空间关系和家具位置；确认疑点后生成一张全屋鸟瞰。"></textarea></label>
+<label class="field" for="mode">本次目标<select id="mode"><option value="generation">生成一张鸟瞰 · 含结构复核</option><option value="recognition">仅验证识别与问答 · 不生图</option></select></label>
+<button id="create" type="submit" class="primary">创建并开始验证 <span>↗</span></button><p class="form-note">图纸和需求将发送至本机配置的远程模型；遇到户型疑点时，可在对话区回答。</p>
+</form></section>
+<section class="panel conversation"><div class="panel-title"><span class="step">02</span><h2>与设计智能体协作</h2><span id="status" class="status">尚未开始</span></div><div id="task-meta" class="task-meta">完整流程与关键确认会保存在这个任务中。</div><div id="events" class="events" aria-live="polite"><div class="empty"><div class="plan-sketch"><i></i><b></b><span></span></div><h3>从一张真实户型图开始</h3><p>智能体会先核对资料。遇到结构疑点，<br>你可以在这里回答，然后继续同一个任务。</p><div class="flow"><span>识图</span><b>→</b><span>核实</span><b>→</b><span>首件</span><b>→</b><span>复核</span></div></div></div><div id="pending" class="pending" hidden></div><form id="reply-form" class="reply" hidden><label class="sr-only" for="reply">补充需求</label><textarea id="reply" rows="2" maxlength="8000" placeholder="补充信息，或继续此前任务…"></textarea><div><button id="continue" class="primary" type="submit">发送并继续</button><button id="cancel" type="button" class="secondary">停止任务</button></div></form></section>
+</div>
+<section class="panel results"><div class="panel-title"><span class="step">03</span><h2>通过复核的首件</h2><span class="muted">不是施工或精确几何认证</span></div><div id="artifacts" class="artifact-empty">未通过检查的候选留在内部；原版 Skill 放行预览后，结果才会出现在这里。</div></section>
+<footer>范围：资料识别 → 网页确认 → 鸟瞰首件 → 复核预览。暂不进行全屋批量、全景或正式交付。</footer>
+</main></body></html>

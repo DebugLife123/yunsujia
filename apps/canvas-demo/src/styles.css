@@ -1,0 +1,597 @@
+@import "@infinite-canvas/core/styles.css";
+@source "./";
+
+body {
+    font-family: var(--font-body, "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
+}
+
+.canvas-workbench {
+    font-size: 13px;
+}
+
+.canvas-workbench__header {
+    height: 48px;
+    padding-inline: 12px;
+}
+
+.canvas-workbench__header-start,
+.canvas-workbench__header-end {
+    gap: 6px;
+}
+
+.canvas-workbench-brand,
+.canvas-workbench-project-select {
+    font-size: 13px !important;
+}
+
+.canvas-workbench__header .ant-btn {
+    min-height: 26px;
+    padding-inline: 6px;
+    font-size: 12px;
+}
+
+.canvas-workbench__header .ant-btn .ant-btn-icon,
+.canvas-workbench__header .ant-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.canvas-workbench__header .canvas-workbench__desktop-toggle {
+    width: 28px;
+    height: 28px;
+}
+
+.canvas-workbench__panel--left [class~="text-[11px]"] {
+    font-size: 11px !important;
+    line-height: 16px !important;
+}
+
+.canvas-workbench__panel--left [class~="text-[13px]"] {
+    font-size: 13px !important;
+    line-height: 18px !important;
+}
+
+.canvas-workbench__panel--left [class~="text-xs"] {
+    font-size: 11px !important;
+    line-height: 16px !important;
+}
+
+.canvas-workbench__panel--left [role="group"] button {
+    font-size: 11px !important;
+    line-height: 16px !important;
+}
+
+.canvas-demo-shell {
+    letter-spacing: 0;
+}
+
+.canvas-demo-header {
+    backdrop-filter: blur(14px);
+}
+
+.canvas-demo-project-select .ant-select-selector {
+    font-weight: 600;
+}
+
+.canvas-demo-panel {
+    backdrop-filter: blur(16px);
+}
+
+.canvas-demo-panel--left,
+.canvas-demo-panel--right {
+    box-shadow: 0 0 0 1px rgb(28 25 23 / 2%);
+}
+
+.canvas-design-assistant {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+
+.canvas-design-assistant * {
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.canvas-design-assistant :where(header, form, ul, ol, li, p, .ant-input-textarea, .ant-alert) {
+    max-width: 100%;
+}
+
+.canvas-design-assistant :where(.ant-input, .ant-input-textarea, .ant-input-affix-wrapper, .ant-upload, .ant-btn) {
+    max-width: 100%;
+}
+
+.canvas-design-assistant :where(.ant-input, .ant-input-textarea textarea) {
+    width: 100%;
+}
+
+.canvas-design-assistant .ant-tag {
+    display: inline-flex;
+    align-items: flex-start;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.canvas-design-assistant .ant-tag > span:not(.ant-tag-icon):not(.ant-tag-close-icon) {
+    min-width: 0;
+}
+
+.canvas-design-assistant .ant-tag-close-icon {
+    flex-shrink: 0;
+}
+
+.canvas-design-assistant > form {
+    max-height: 50%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.canvas-demo-asset-filters button {
+    min-height: 28px;
+}
+
+.canvas-demo-modal .ant-modal-content {
+    border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+    border-radius: var(--canvas-overlay-radius-modal, 14px);
+    box-shadow: var(--canvas-overlay-modal-shadow);
+}
+
+.canvas-demo-modal .ant-modal-header {
+    margin-bottom: 8px;
+}
+
+.canvas-demo-modal .ant-modal-title {
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.canvas-demo-modal .ant-modal-body {
+    max-height: calc(100dvh - 144px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.canvas-demo-modal .ant-btn,
+.canvas-demo-modal .ant-input,
+.canvas-demo-modal .ant-select {
+    font-size: 12px;
+}
+
+.canvas-demo-modal__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.canvas-demo-modal__title svg {
+    width: 14px;
+    height: 14px;
+    color: var(--ant-color-text-tertiary, #888);
+}
+
+.canvas-demo-modal__toolbar {
+    display: flex;
+    min-height: 34px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--ant-color-border-secondary, rgb(127 127 127 / 18%));
+    padding-bottom: 6px;
+}
+
+.canvas-demo-document {
+    max-width: 760px;
+    margin-inline: auto;
+    border: 1px solid var(--ant-color-border-secondary, rgb(127 127 127 / 18%));
+    border-radius: 8px;
+    background: #fff;
+    padding: 28px 36px;
+    box-shadow: 0 2px 8px rgb(28 25 23 / 5%);
+}
+
+.canvas-demo-document__header {
+    border-bottom: 1px solid #e7e5e4;
+    padding-bottom: 20px;
+}
+
+.canvas-demo-document__section {
+    border-bottom: 1px solid #e7e5e4;
+    padding-block: 16px;
+}
+
+.canvas-demo-document__section:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.canvas-demo-document__image {
+    display: block;
+    width: 100%;
+    max-height: 480px;
+    object-fit: contain;
+    background: #f7f6f3;
+}
+
+.interior-document-editor {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.interior-document-toolbar {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid;
+    padding-bottom: 8px;
+}
+
+.interior-document-toolbar__context,
+.interior-document-toolbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.interior-document-toolbar__context small {
+    color: var(--ant-color-text-tertiary, #8a857e);
+    font-size: 11px;
+}
+
+.interior-document-paper {
+    width: min(100%, 780px);
+    margin-inline: auto;
+    border: 1px solid #d9d4cc;
+    background: #fff;
+    padding: 46px 58px 54px;
+    color: #26231f;
+    box-shadow: 0 8px 24px rgb(28 25 23 / 7%);
+}
+
+.interior-document-title {
+    padding: 0 !important;
+    color: #26231f !important;
+    font-family: Georgia, "Songti SC", "SimSun", serif;
+    font-size: 27px !important;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.interior-document-meta {
+    margin: 8px 0 30px;
+    color: #847c72;
+    font-size: 11px;
+}
+
+.interior-document-section {
+    border-top: 1px solid #e8e2da;
+    padding: 24px 0 22px;
+}
+
+.interior-document-section__heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.interior-document-section__heading .ant-input {
+    padding: 0 !important;
+    color: #3f3932;
+    font-family: Georgia, "Songti SC", "SimSun", serif;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.interior-document-section__controls {
+    display: flex;
+    flex-shrink: 0;
+    gap: 1px;
+}
+
+.interior-document-body {
+    margin-top: 12px;
+    padding: 0 !important;
+    color: #4a443d !important;
+    font-family: "Songti SC", "SimSun", serif;
+    font-size: 14px !important;
+    line-height: 1.9 !important;
+}
+
+.interior-document-image {
+    display: block;
+    width: 100%;
+    max-height: 430px;
+    margin-top: 16px;
+    object-fit: contain;
+    background: #f5f2ed;
+}
+
+.interior-document-image-picker {
+    width: min(260px, 100%);
+    margin-top: 8px;
+}
+
+.interior-document-add {
+    margin-top: 8px;
+    color: #6e6256;
+}
+
+.canvas-workflow-panel .ant-btn {
+    min-height: 26px;
+    font-size: 12px;
+}
+
+.canvas-workflow-panel .ant-btn.ant-btn-text {
+    padding-inline: 6px;
+}
+
+.canvas-workflow-panel .ant-input,
+.canvas-workflow-panel .ant-select-selector {
+    border-radius: 5px !important;
+    font-size: 12px !important;
+}
+
+.canvas-workflow-panel .ant-input {
+    padding-block: 4px;
+}
+
+.canvas-workflow-panel .ant-select-single.ant-select-sm .ant-select-selector {
+    min-height: 26px;
+}
+
+.canvas-workflow-panel [class~="text-[11px]"] {
+    font-size: 11px !important;
+    line-height: 16px !important;
+}
+
+.canvas-workflow-panel [class~="text-[13px]"] {
+    font-size: 13px !important;
+    line-height: 18px !important;
+}
+
+.canvas-floor-plan-thumb {
+    display: grid;
+    width: 68px;
+    height: 58px;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--ant-color-border-secondary, rgb(127 127 127 / 24%));
+    border-radius: 5px;
+    background: var(--ant-color-fill-quaternary, rgb(127 127 127 / 8%));
+}
+
+.canvas-floor-plan-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.canvas-floor-plan-thumb--empty {
+    padding: 4px;
+    color: var(--ant-color-text-tertiary, #888);
+    font-size: 10px;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.canvas-workflow-tabs button {
+    transition: color 160ms ease;
+}
+
+.canvas-demo-history .text-sm {
+    font-size: 12px;
+}
+
+.canvas-demo-history .text-xs {
+    font-size: 11px;
+}
+
+.canvas-demo-history .rounded-lg {
+    border-radius: 5px;
+    padding: 6px 8px;
+}
+
+.canvas-demo-history > div > div:first-child {
+    padding: 6px 8px;
+}
+
+.canvas-demo-history .size-4 {
+    width: 14px;
+    height: 14px;
+}
+
+.canvas-demo-history .size-7 {
+    width: 24px;
+    height: 24px;
+}
+
+.canvas-demo-history .ant-select {
+    font-size: 12px;
+}
+
+.canvas-demo-history .ant-btn {
+    min-height: 26px;
+    font-size: 12px;
+}
+
+.canvas-demo-modal .ant-modal-body,
+.canvas-demo-modal .ant-modal-body p,
+.canvas-demo-modal .ant-modal-body label,
+.canvas-demo-modal .ant-modal-body button {
+    line-height: 1.45;
+}
+
+.canvas-demo-modal .ant-modal-body .ant-btn {
+    min-height: 26px;
+    padding-inline: 6px;
+}
+
+.canvas-demo-modal .ant-modal-body .ant-btn-icon {
+    margin-inline-end: 5px;
+}
+
+.canvas-demo-modal .ant-modal-body .ant-alert {
+    padding: 8px 10px;
+}
+
+.canvas-demo-modal .ant-modal-body .ant-alert-message,
+.canvas-demo-modal .ant-modal-body .ant-alert-description {
+    font-size: 12px;
+}
+
+.canvas-demo-mobile-toggle,
+.canvas-demo-backdrop {
+    display: none;
+}
+
+.canvas-demo-desktop-toggle {
+    display: inline-flex;
+}
+
+@media (min-width: 761px) {
+    .canvas-demo-panel {
+        overflow: hidden;
+        transition: width 180ms ease, flex-basis 180ms ease, border-color 180ms ease;
+    }
+
+    .canvas-demo-panel.is-collapsed {
+        flex: 0 0 0 !important;
+        width: 0 !important;
+        flex-basis: 0 !important;
+        min-width: 0 !important;
+        padding-inline: 0 !important;
+        border-color: transparent !important;
+        border-width: 0 !important;
+        box-shadow: none;
+    }
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+    .canvas-demo-panel--left {
+        width: 15rem;
+    }
+
+    .canvas-demo-panel--right {
+        width: 19rem;
+    }
+}
+
+@media (max-width: 760px) {
+    .canvas-demo-header {
+        padding-inline: 0.5rem;
+    }
+
+    .canvas-demo-header {
+        height: 3.25rem;
+    }
+
+    .canvas-demo-header > div {
+        gap: 0.375rem;
+    }
+
+    .canvas-demo-header .ant-select {
+        max-width: min(34vw, 10rem);
+    }
+
+    .canvas-demo-mobile-toggle {
+        display: inline-flex;
+        flex: 0 0 auto;
+    }
+
+    .canvas-demo-desktop-toggle {
+        display: none;
+    }
+
+    .canvas-demo-panel {
+        position: absolute;
+        z-index: 50;
+        top: 0;
+        bottom: 0;
+        width: min(86vw, 20rem);
+        transition: transform 180ms ease, visibility 180ms ease;
+    }
+
+    .canvas-demo-panel--left {
+        left: 0;
+        transform: translateX(-100%);
+    }
+
+    .canvas-demo-panel--right {
+        right: 0;
+        transform: translateX(100%);
+    }
+
+    .canvas-demo-panel.is-open {
+        transform: translateX(0);
+    }
+
+    .canvas-demo-panel:not(.is-open) {
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .canvas-demo-backdrop {
+        position: absolute;
+        z-index: 40;
+        inset: 0;
+        display: block;
+        border: 0;
+        padding: 0;
+        background: rgb(0 0 0 / 24%);
+    }
+}
+
+@media (max-width: 400px) {
+    .canvas-demo-brand,
+    .canvas-demo-project-divider {
+        display: none;
+    }
+
+    .canvas-demo-header .ant-select {
+        max-width: min(32vw, 8rem);
+    }
+
+    .canvas-demo-save-status {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .canvas-demo-document {
+        padding: 20px 16px;
+    }
+
+    .canvas-demo-document__section {
+        padding-block: 16px;
+    }
+}
+
+@media print {
+    .canvas-demo-document {
+        max-width: none;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    .canvas-demo-document__image {
+        max-height: 245mm;
+        background: #fff;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .canvas-demo-panel,
+    .canvas-demo-panel.is-collapsed {
+        transition: none;
+    }
+}

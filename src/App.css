@@ -1,0 +1,33 @@
+.app {
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+/* Reference desktop header is fixed at 68px; the former 244px rail is removed. */
+.app-main {
+  min-height: 100vh;
+  margin-left: 0;
+  padding-top: 68px;
+}
+
+/* Landing hero runs behind the transparent reference header. */
+.app:has(.landing-design) .app-main,
+.app:not(:has(.navbar)) .app-main,
+.auth-app .app-main,
+.admin-app .app-main,
+.app:has(.reseller-page) .app-main,
+.app:has(.whole-home-report) .app-main,
+.app:has(.profile-page) .app-main,
+.app:has(.canvas-project-page) .app-main {
+  padding-top: 0;
+}
+
+/* Secondary full-screen screens retain their own navigation. */
+.app:has(.whole-home-report) .navbar,
+.app:has(.whole-home-report) .mobile-nav-toggle,
+.app:has(.profile-page) .navbar,
+.app:has(.profile-page) .mobile-nav-toggle,
+.app:has(.canvas-project-page) .navbar,
+.app:has(.canvas-project-page) .mobile-nav-toggle {
+  display: none;
+}

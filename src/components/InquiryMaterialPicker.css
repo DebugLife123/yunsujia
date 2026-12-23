@@ -1,0 +1,39 @@
+.inquiry-material-trigger { justify-self: start; min-height: 36px; padding: 0 12px; border: 1px solid #d9d1ef; border-radius: 8px; color: var(--color-primary-dark); background: #f8f6ff; font: 650 13px var(--font-body); transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.inquiry-material-trigger:hover:not(:disabled) { color: #fff; background: var(--color-primary); border-color: var(--color-primary); transform: translateY(-1px); }
+.inquiry-material-picker { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; padding: 0; border: 1px solid var(--color-border); border-radius: 16px; background: white; color: var(--color-text); box-shadow: var(--shadow-xl); }
+.inquiry-material-picker::backdrop { background: #20183370; }
+.inquiry-material-picker > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 24px; border-bottom: 1px solid var(--color-border); }
+.inquiry-material-picker h2 { margin: 0 0 6px; font-size: 22px; }
+.inquiry-material-picker header span { font-size: 14px; color: var(--color-text-secondary); }
+.inquiry-material-picker header button { width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--color-text-secondary); font-size: 25px; line-height: 1; transition: color 150ms ease, background 150ms ease; }
+.inquiry-material-picker header button:hover:not(:disabled) { color: var(--color-text-primary); background: var(--color-bg-warm); }
+.inquiry-material-search { padding: 18px 24px; }
+.inquiry-showcase-tabs { display: flex; gap: 8px; padding: 18px 24px 0; }
+.inquiry-showcase-tabs button { min-height: 38px; padding: 0 16px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text-secondary); background: white; font: 650 13px var(--font-body); transition: color 150ms ease, background 150ms ease, border-color 150ms ease; }
+.inquiry-showcase-tabs button:hover:not(:disabled) { color: var(--color-primary-dark); border-color: var(--color-primary-light); background: #faf8ff; }
+.inquiry-showcase-tabs button[aria-selected="true"] { color: var(--color-primary-dark); background: #eee9ff; border-color: var(--color-primary); box-shadow: 0 1px 3px rgb(43 34 67 / 8%); }
+.business-chat-composer .business-chat-attachments { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
+.inquiry-material-search input { width: 100%; padding: 11px 13px; border: 1px solid var(--color-border); border-radius: 9px; background: #fcfbff; font: 14px var(--font-body); color: var(--color-text); }
+.inquiry-material-options { min-height: 150px; max-height: min(420px, calc(100dvh - 350px)); overflow: auto; padding: 0 24px 18px; }
+.inquiry-material-options > p { padding: 30px 10px; text-align: center; font-size: 14px; color: var(--color-text-secondary); }
+.inquiry-material-options > p button { margin-left: 10px; color: var(--color-primary); background: transparent; }
+.inquiry-material-option { display: flex; gap: 12px; align-items: center; padding: 12px; margin-bottom: 10px; border: 1px solid var(--color-border); border-radius: 11px; }
+.inquiry-material-option.selected { border-color: var(--color-primary); background: #f6f3ff; }
+.inquiry-material-option-image { height: 64px; width: 64px; flex-shrink: 0; border-radius: 7px; background: #f5f2fa; overflow: hidden; }
+.inquiry-material-option-image img { width: 100%; height: 100%; object-fit: cover; }
+.inquiry-material-option > button { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 64px; background: transparent; text-align: left; color: var(--color-text); font: inherit; }
+.inquiry-material-option > button > span { display: grid; gap: 8px; flex: 1; min-width: 0; }
+.inquiry-material-option strong { font-size: 15px; overflow-wrap: anywhere; }
+.inquiry-material-option small { font-size: 13px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.inquiry-material-option b { font-size: 15px; color: var(--color-primary); white-space: nowrap; }
+.inquiry-material-option i { display: grid; place-items: center; height: 20px; width: 20px; flex-shrink: 0; border: 1px solid var(--color-border); border-radius: 50%; color: var(--color-primary); font-style: normal; }
+.inquiry-material-picker footer { display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--color-border); }
+.inquiry-material-picker footer span { flex: 1; min-width: 0; font-size: 13px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inquiry-material-picker footer button { min-height: 40px; padding: 0 15px; border: 1px solid var(--color-border); border-radius: 8px; background: white; color: var(--color-text-secondary); font: 650 13px var(--font-body); white-space: nowrap; transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.inquiry-material-picker footer button:hover:not(:disabled) { color: var(--color-text-primary); border-color: var(--color-primary-light); background: var(--color-bg-warm); }
+.inquiry-material-picker footer .inquiry-material-send { min-width: 96px; border-color: var(--color-primary); background: var(--color-primary); color: white; box-shadow: 0 2px 5px rgb(83 67 168 / 18%); }
+.inquiry-material-picker footer .inquiry-material-send:hover:not(:disabled) { border-color: var(--color-primary-dark); background: var(--color-primary-dark); transform: translateY(-1px); }
+.inquiry-material-error { margin: 0; padding: 10px 24px; color: var(--color-error); font-size: 14px; }
+.inquiry-material-picker button:disabled, .inquiry-material-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.inquiry-material-picker button:focus-visible, .inquiry-material-picker input:focus-visible, .inquiry-material-trigger:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (max-width: 600px) { .inquiry-material-picker > header, .inquiry-material-search { padding: 16px; } .inquiry-material-options { padding-left: 16px; padding-right: 16px; } .inquiry-material-picker footer { flex-wrap: wrap; padding: 16px; } .inquiry-material-picker footer span { flex-basis: 100%; } .inquiry-material-option > button { flex-wrap: wrap; gap: 8px; } .inquiry-material-option > button > span { flex-basis: 100%; } .inquiry-material-option b { flex: 1; } }

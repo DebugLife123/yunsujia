@@ -1,0 +1,70 @@
+.inquiry-quote-card {
+  display: grid;
+  gap: 5px;
+  width: min(325px, 100%);
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 8px 12px 12px 8px;
+  background: var(--color-bg-card, #fff);
+}
+.inquiry-quote-card-heading, .inquiry-quote-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+.inquiry-quote-card-heading > strong { font-size: 15px; }
+.inquiry-quote-card-heading span, .inquiry-quote-revision, .inquiry-quote-card-footer span { color: var(--color-text-secondary); font-size: 12px; }
+.inquiry-quote-card-heading .current { color: var(--color-success, #237350); font-weight: 700; }
+.inquiry-quote-card > b { color: var(--color-primary); font-size: clamp(17px, 4vw, 24px); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.inquiry-site-visit-time { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.inquiry-site-visit-time time { color: var(--color-primary); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.inquiry-site-visit-time small { color: var(--color-text-secondary); font-size: 12px; }
+.inquiry-quote-card-footer { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--color-border-light); }
+.inquiry-quote-card-footer button, .inquiry-quote-text-button { color: var(--color-primary); font-weight: 700; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.business-chat-attachments .inquiry-quote-trigger { color: var(--color-primary); border-color: var(--color-primary); }
+.inquiry-quote-dialog {
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  color: var(--color-text-primary, #232034);
+  background: var(--color-bg-card, #fff);
+  box-shadow: 0 20px 64px #251b4533;
+}
+.inquiry-quote-dialog::backdrop { background: rgb(24 18 36 / 50%); }
+.inquiry-quote-dialog > header, .inquiry-quote-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; background: inherit; }
+.inquiry-quote-dialog > header { border-bottom: 1px solid var(--color-border-light); }
+.inquiry-quote-dialog > header h2 { font-family: var(--font-display); font-size: 22px; }
+.inquiry-quote-dialog > header span { color: var(--color-text-secondary); font-size: 13px; }
+.inquiry-quote-dialog footer { position: sticky; bottom: 0; justify-content: flex-end; border-top: 1px solid var(--color-border-light); }
+.inquiry-quote-button { min-height: 38px; padding: 0 13px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 14px; font-weight: 650; }
+.inquiry-quote-button.primary { border-color: var(--color-primary); color: white; background: var(--color-primary); }
+.inquiry-quote-button:disabled { opacity: .55; cursor: default; }
+.inquiry-quote-dialog :focus-visible, .inquiry-quote-card button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.inquiry-quote-form-body, .inquiry-quote-details { display: grid; gap: 15px; padding: 16px 22px 20px; font-size: 14px; }
+.inquiry-quote-form-body > button { justify-self: start; }
+.inquiry-quote-form fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--color-border-light); border-radius: 8px; }
+.inquiry-quote-form legend { padding: 0 5px; font-weight: 700; }
+.inquiry-quote-form fieldset > button { justify-self: end; }
+.inquiry-quote-form label { display: grid; gap: 5px; min-width: 0; font-weight: 650; }
+.inquiry-quote-form input, .inquiry-quote-form textarea { width: 100%; min-width: 0; min-height: 39px; padding: 7px 9px; border: 1px solid var(--color-border); border-radius: 7px; font: inherit; font-weight: 400; color: inherit; background: var(--color-bg-card, #fff); }
+.inquiry-quote-form textarea { resize: vertical; }
+.inquiry-quote-form-grid, .inquiry-quote-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.inquiry-quote-context { display: grid; gap: 4px; padding: 11px 12px; border-radius: 8px; background: var(--color-surface-soft, #f5f2fc); overflow-wrap: anywhere; }
+.inquiry-quote-context span, .inquiry-quote-total span, .inquiry-quote-terms span { color: var(--color-text-secondary); }
+.inquiry-quote-total { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--color-border); padding: 0 0 10px; }
+.inquiry-quote-total strong { color: var(--color-primary); font-size: 26px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.inquiry-quote-terms > div { display: grid; gap: 3px; }
+.inquiry-quote-scope h3 { font-size: 15px; }
+.inquiry-quote-scope ul { list-style: none; margin: 5px 0 0; padding: 0; }
+.inquiry-quote-scope li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--color-border-light); overflow-wrap: anywhere; }
+.inquiry-quote-scope li div { grid-column: 1 / -1; }
+.inquiry-quote-scope li div, .inquiry-quote-extras { color: var(--color-text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.inquiry-quote-error { color: var(--color-error, #a72a28); font-size: 14px; }
+.inquiry-quote-dialog > .inquiry-quote-error { padding: 0 22px 12px; }
+@media (max-width: 480px) {
+  .inquiry-quote-dialog > header, .inquiry-quote-dialog footer, .inquiry-quote-form-body, .inquiry-quote-details { padding-inline: 14px; }
+  .inquiry-quote-form-grid { grid-template-columns: 1fr; }
+  .inquiry-quote-card { padding-inline: 10px; }
+}

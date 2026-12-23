@@ -1,0 +1,232 @@
+.dp-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.dp-result {
+  width: 100%;
+  display: block;
+  height: auto;
+  border-radius: 6px;
+}
+.dp-view-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dp-frame {
+  height: clamp(220px, 48vh, 540px);
+  margin: 12px 0;
+  display: grid;
+  place-items: center;
+  background: #eef1eb;
+  border: 1px solid #cdd7cc;
+  border-radius: 8px;
+}
+.dp-frame .dp-result {
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.dp-viewer details p {
+  white-space: pre-line;
+  max-height: 12rem;
+  overflow: auto;
+}
+.dp-manual {
+  border-top: 1px solid #cdd7cc;
+  padding: 12px 0;
+}
+.dp-manual label {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+}
+.dp-manual input,
+.dp-manual textarea {
+  max-width: 100%;
+  font: inherit;
+}
+.dp-frame {
+  position: relative;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.dp-download {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 5px 10px;
+  color: #285347;
+  background: #fffefa;
+  border-radius: 5px;
+}
+.dp-upload-desk .field.dp-dragging {
+  outline: 3px dashed var(--blue);
+  outline-offset: -4px;
+}
+.dp-upload-desk .dp-replace {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: white;
+}
+.dp-upload-desk .dp-file,
+.dp-upload-desk .dp-upload-error {
+  padding: 10px 16px;
+  overflow-wrap: anywhere;
+}
+.dp-upload-desk .dp-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dp-upload-error {
+  color: #a5371b;
+}
+.dp-upload-desk .dp-style-cover {
+  width: 100%;
+  height: 125px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.dp-upload-desk .right .desk-style-change {
+  align-self: start;
+}
+
+.dp-upload-desk .left,
+.dp-upload-desk .right {
+  min-width: 0;
+}
+.dp-upload-desk .field {
+  container-type: size;
+}
+.dp-source-wrap {
+  position: relative;
+  max-width: 100%;
+}
+.dp-source-wrap > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100cqw;
+  max-height: 100cqh;
+}
+.dp-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 7px;
+  border-radius: 100px;
+  background: #184eaa;
+  color: white;
+  box-shadow: 0 0 0 2px white;
+}
+.dp-upload-desk .dp-slide {
+  overflow: hidden;
+  animation: dp-next 0.23s ease-out both;
+}
+.dp-upload-desk .dp-slide.back {
+  animation-name: dp-prev;
+}
+@keyframes dp-next {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@keyframes dp-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dp-upload-desk .dp-slide,
+  .dp-upload-desk .scanbeam {
+    animation: none;
+  }
+}
+.dp-slide fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.dp-slide legend {
+  font-weight: 650;
+  margin: 12px 0 4px;
+}
+.dp-slide input,
+.dp-rooms input {
+  width: 100%;
+  border: 1px solid #cbd5df;
+  padding: 9px;
+  border-radius: 6px;
+}
+.dp-choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #d2d9e3;
+  border-radius: 7px;
+  margin: 8px 0;
+  padding: 9px;
+}
+.dp-choice[aria-pressed='true'] {
+  color: #184eaa;
+  border-color: var(--blue);
+  background: #eef4ff;
+}
+.dp-rooms,
+.dp-nav {
+  margin-top: 14px;
+}
+.dp-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dp-upload-desk .dp-viewer {
+  width: 100%;
+  min-width: 0;
+}
+.dp-upload-desk .thumb {
+  min-width: 85px;
+  max-width: 170px;
+}
+.dp-upload-desk .dp-frame {
+  background: #f0f2f5;
+  border-color: #d8dee5;
+}
+.dp-upload-desk .dp-view-controls {
+  justify-content: space-between;
+}
+.dp-upload-desk .dp-viewer :is(.dp-actions, .dp-view-controls) > button,
+.dp-upload-desk .dp-manual > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  border: 1px solid #cbd5df;
+  padding: 6px 10px;
+}
+.dp-upload-desk .dp-actions {
+  flex-wrap: wrap;
+}
+.dp-upload-desk .dp-viewer .dp-primary {
+  background: var(--blue);
+  color: white;
+}
+.dp-report-area {
+  margin-top: 20px;
+}
+.dp-report-area > div {
+  margin-top: 16px;
+}
+.dp-upload-desk .field > .dp-frame { position: absolute; inset: 0; height: auto; margin: 0; border: 0; }
+.dp-upload-desk .board .bar { flex-wrap: wrap; gap: 8px; }
+.dp-board-modes { display: flex; flex-wrap: wrap; gap: 4px; }
+.dp-board-modes button { border-radius: 6px; background: transparent; padding: 5px 9px; }
+.dp-board-modes button[aria-pressed=true] { background: #e5effe; color: #174d99; }

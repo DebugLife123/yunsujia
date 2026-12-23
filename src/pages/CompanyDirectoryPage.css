@@ -1,0 +1,30 @@
+.studio-directory { width: min(1160px, calc(100% - 40px)); margin: auto; padding: clamp(28px, 5vw, 70px) 0; color: #293e36; }
+.studio-directory header { display: flex; align-items: end; justify-content: space-between; gap: 24px; border-bottom: 1px solid #c7cec2; padding-bottom: 24px; }
+.studio-directory h1 { font-family: var(--font-display); font-size: clamp(30px, 4vw, 46px); margin: 0 0 10px; }
+.studio-directory header p, .studio-body p, .studio-state p { color: #58665e; line-height: 1.7; margin: 0; }
+.studio-directory a { color: inherit; }
+.studio-directory header>a { white-space: nowrap; text-underline-offset: 4px; }
+.studio-search { display: flex; max-width: 540px; margin: 24px 0; }
+.studio-search input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid #a8b7a9; border-radius: 6px 0 0 6px; }
+.studio-directory button { background: #304b40; color: white; padding: 10px 20px; border: 0; border-radius: 5px; cursor: pointer; }
+.studio-search button { border-radius: 0 6px 6px 0; }
+.studio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; }
+.studio-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #d5dccf; border-radius: 12px; background: #fffefa; }
+.studio-cover { position: relative; height: 154px; overflow: hidden; background: repeating-linear-gradient(105deg, transparent 0 28px, #ffffff15 29px 30px), #39574b; }
+.studio-initial { position: absolute; right: 20px; bottom: -28px; font: 132px/1.4 var(--font-display), serif; color: #ffffff32; }
+.studio-cover img { width: 100%; height: 100%; object-fit: cover; }
+.studio-cover img.studio-logo { object-fit: contain; background: #eff0e9; }
+.studio-certified { position: absolute; left: 18px; bottom: 14px; background: #fbfff4; color: #314b3c; padding: 4px 9px; border-radius: 4px; font-size: 12px; font-weight: 650; }
+.studio-body { display: flex; flex-direction: column; flex: 1; gap: 9px; padding: 20px; overflow-wrap: anywhere; }
+.studio-body h2 { font-family: var(--font-display); font-size: 23px; margin: 0; }
+.studio-body h2 a { text-decoration: none; }
+.studio-place { font-size: 13px; }
+.studio-contact { border-top: 1px solid #dbe0d6; margin-top: auto; padding-top: 14px; display: grid; gap: 5px; }
+.studio-contact small { color: #526456; }
+.studio-contact a { font-weight: 650; text-underline-offset: 3px; }
+.studio-detail { padding-top: 8px; text-decoration: none; display: flex; justify-content: space-between; }
+.studio-state { background: #f2f4ec; text-align: center; border-radius: 8px; padding: 40px 16px; }
+.studio-state h2 { margin: 0 0 10px; font-size: 21px; }
+.studio-pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 18px; }
+.studio-pager button:disabled { background: #e2e7de; color: #586659; cursor: default; }
+@media (max-width: 600px) { .studio-directory header { align-items: start; flex-direction: column; gap: 12px; } }

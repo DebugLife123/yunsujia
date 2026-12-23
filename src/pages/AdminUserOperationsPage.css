@@ -1,0 +1,100 @@
+.admin-user-operations-content { max-width: 1440px; }
+.admin-user-operations-content > .admin-heading { margin-bottom: 0; }
+.admin-operation-tabs { display: flex; gap: 8px; margin-top: 28px; padding: 5px; width: fit-content; max-width: 100%; background: #17191e; border: 1px solid #30333b; border-radius: 9px; }
+.admin-operation-tabs button { display: grid; gap: 3px; min-width: 176px; padding: 11px 17px; color: #aaa59c; background: transparent; border: 1px solid transparent; border-radius: 6px; text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
+.admin-operation-tabs button span { color: #777981; font-size: 11px; }
+.admin-operation-tabs button:hover { color: #eee9df; background: #202229; }
+.admin-operation-tabs button.active { color: #191815; background: #eabf78; border-color: #eabf78; font-weight: 700; }
+.admin-operation-tabs button.active span { color: #594a33; }
+.admin-operation-panel { margin-top: 20px; }
+.admin-operation-panel > .admin-page.admin-embedded { min-height: 0; background: transparent; }
+.admin-operation-panel > .admin-page.admin-embedded > .admin-stage {
+  width: 100%;
+  min-height: 0;
+  margin-left: 0;
+}
+.admin-operation-panel .admin-content {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.admin-operation-panel .admin-heading { display: none; }
+.admin-operation-panel .admin-credits-search { margin-top: 0; }
+.admin-operation-panel .admin-accounts .accounts-tabs { margin-top: 0; }
+@media (max-width: 620px) {
+  .admin-operation-tabs { width: 100%; }
+  .admin-operation-tabs button { min-width: 0; flex: 1; padding: 10px 11px; }
+}
+
+.admin-operation-tabs {
+  gap: 4px;
+  margin-top: 22px;
+  padding: 4px;
+  background: #f3f6fb;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.admin-operation-tabs button { min-width: 176px; color: var(--admin-text-2); border-radius: 8px; }
+.admin-operation-tabs button span { color: var(--admin-text-3); }
+.admin-operation-tabs button:hover { color: var(--admin-primary); background: #fff; }
+.admin-operation-tabs button.active { color: #fff; background: var(--admin-primary); border-color: var(--admin-primary); box-shadow: 0 2px 5px rgb(37 99 235 / 18%); }
+.admin-operation-tabs button.active span { color: rgb(255 255 255 / 78%); }
+.admin-operation-panel { margin-top: 18px; padding: 20px; background: var(--admin-surface); border: 1px solid var(--admin-line); border-radius: var(--admin-radius-card); box-shadow: var(--admin-shadow-card); }
+.admin-operation-panel > .admin-page.admin-embedded { border-radius: 0; }
+@media (max-width: 620px) { .admin-operation-panel { padding: 14px; } }
+
+/* Keep the combined user workspace compact; the active tab carries the hierarchy. */
+.admin-user-operations .admin-operation-tabs button span { display: none; }
+.admin-user-operations .admin-operation-tabs button { min-width: 142px; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; text-align: center; font-size: 14px; }
+.admin-user-operations .admin-operation-panel { margin-top: 16px; }
+@media (max-width: 620px) {
+  .admin-user-operations .admin-operation-tabs button { min-width: 0; flex: 1; padding: 0 10px; }
+}
+
+/* Keep nested workspace navigation visually identical to account type tabs. */
+.admin-user-operations .admin-operation-tabs {
+  gap: 4px;
+  padding: 4px;
+  background: #f4f7fb;
+  border-color: #dfe7f1;
+  border-radius: 10px;
+}
+
+.admin-user-operations .admin-operation-tabs button {
+  min-width: 112px;
+  min-height: 38px;
+  padding: 0 18px;
+  color: #64748b;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.admin-user-operations .admin-operation-tabs button:hover:not(.active) {
+  color: #2563eb;
+  background: #eaf1ff;
+}
+
+.admin-user-operations .admin-operation-tabs button.active {
+  color: #fff;
+  background: #2563eb;
+  border-color: #2563eb;
+  box-shadow: 0 3px 8px rgb(37 99 235 / 20%);
+}
+
+.admin-user-operations .admin-operation-tabs button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (max-width: 620px) {
+  .admin-user-operations .admin-operation-tabs button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 10px;
+  }
+}

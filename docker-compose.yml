@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: decoration
+      POSTGRES_USER: decoration
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - decoration-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U decoration -d decoration"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: ${BACKEND_IMAGE:-wyx-decoration-backend:local}
+    environment:
+      CREDIT_GATEWAY_SECRET: ${CREDIT_GATEWAY_SECRET:-}
+      APP_DIRECTORY_INSTALL_SAMPLES: ${APP_DIRECTORY_INSTALL_SAMPLES:-false}
+      APP_DEMO_LOGINENABLED: ${APP_DEMO_LOGIN_ENABLED:-false}
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:-}
+      SERVER_PORT: 8080
+      DATABASE_URL: jdbc:postgresql://postgres:5432/decoration
+      DATABASE_USERNAME: decoration
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      APP_UPLOAD_DIR: /data/uploads
+      APP_AI_STUDIO_ENABLED: ${APP_AI_STUDIO_ENABLED:-false}
+      APP_AI_STUDIO_ENCRYPTION_KEY: ${APP_AI_STUDIO_ENCRYPTION_KEY:-}
+      ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-false}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+    volumes:
+      - decoration-upload-data:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+    restart: unless-stopped
+
+  decoration:
+    build: .
+    image: ${DECORATION_IMAGE:-wyx-decoration:local}
+    ports:
+      - "4175:4173"
+    environment:
+      BACKEND_URL: http://backend:8080
+      CODEX2API_API_KEY: ${CODEX2API_API_KEY:-}
+      AI_IMAGE_API_KEY: ${AI_IMAGE_API_KEY:-}
+      CREDIT_GATEWAY_SECRET: ${CREDIT_GATEWAY_SECRET:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://www.codex2api.com}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-gpt-6.1-sol}
+      AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-gpt-image-2.6}
+      AI_VISION_FALLBACK_MODELS: ${AI_VISION_FALLBACK_MODELS:-}
+      AI_ANALYSIS_TOTAL_TIMEOUT_MS: ${AI_ANALYSIS_TOTAL_TIMEOUT_MS:-300000}
+      AI_ANALYSIS_TIMEOUT_MS: ${AI_ANALYSIS_TIMEOUT_MS:-120000}
+      AI_REVIEW_TIMEOUT_MS: ${AI_REVIEW_TIMEOUT_MS:-90000}
+      AI_IMAGE_TIMEOUT_MS: ${AI_IMAGE_TIMEOUT_MS:-180000}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  decoration-postgres-data:
+  decoration-upload-data:

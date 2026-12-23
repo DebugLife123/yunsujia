@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+      class="dp-diagram"
+      role="img"
+      aria-label="示意平面：左侧餐厨，右侧客厅和品茗区；非识别结果"
+      viewBox="0 0 400 210"
+    >
+      <g fill="#e7ecdf" stroke="#35534a" stroke-width="4">
+        <path d="M24 30H370V180H24Z" />
+        <path
+          d="M24 112H105 M142 112H184V30 M184 112V151 M184 173V180 M299 30V81 M299 133V180"
+          fill="none"
+        />
+      </g>
+      <g fill="none" stroke="#829780" stroke-width="2">
+        <circle cx="99" cy="72" r="24" />
+        <rect x="213" y="47" width="60" height="22" rx="3" />
+        <rect x="319" y="79" width="30" height="57" rx="3" />
+      </g>
+      <g fill="#385249" font-size="12" text-anchor="middle">
+        <text x="99" y="76">
+          餐厅
+        </text>
+        <text x="103" y="151">
+          厨房
+        </text>
+        <text x="242" y="113">
+          会客厅
+        </text>
+        <text x="335" y="157">
+          品茗区
+        </text>
+      </g>
+</svg>

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "case_id": null,
+  "status": "awaiting_input",
+  "source": {
+    "path": null,
+    "sha256": null,
+    "width": null,
+    "height": null,
+    "revision": null
+  },
+  "analysis_input": {
+    "path": null,
+    "sha256": null,
+    "transforms": []
+  },
+  "run": {
+    "skill_version": "1.1-candidate",
+    "model": "unknown",
+    "prompt_version": null,
+    "evaluation_mode": "unassigned",
+    "rules_used": []
+  },
+  "matching_policy": {
+    "position_tolerance": null,
+    "wall_segmentation": null,
+    "locked_before_scoring": false
+  },
+  "predictions": [],
+  "truth": {
+    "status": "unconfirmed",
+    "reviewer": null,
+    "evidence": [],
+    "objects": []
+  },
+  "metrics": null,
+  "unresolved": [],
+  "generation_tested": false
+}

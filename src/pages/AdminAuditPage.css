@@ -1,0 +1,48 @@
+.admin-audit-panel { margin-top: 24px; overflow: hidden; background: #191b21; border: 1px solid #2d3038; border-radius: 6px; }
+.admin-audit-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-height: 76px; padding: 16px 20px; border-bottom: 1px solid #2c2f36; }
+.admin-audit-toolbar h2 { display: flex; align-items: center; gap: 9px; margin-top: 6px; color: #f1eee7; font-size: 18px; font-weight: 500; }
+.admin-audit-toolbar h2 small { color: #8e8f96; font-size: 11px; font-weight: 400; }
+.admin-audit-toolbar select { min-height: 34px; padding: 0 10px; color: #c7c3ba; background: #14161b; border: 1px solid #3d4048; border-radius: 4px; font-size: 11px; }
+.admin-audit-table-wrap { overflow-x: auto; }
+.admin-audit-table { width: 100%; border-collapse: collapse; text-align: left; }
+.admin-audit-table th { height: 42px; padding: 0 14px; color: #85868d; background: #17191f; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.admin-audit-table td { max-width: 360px; padding: 13px 14px; color: #c5c1b9; border-top: 1px solid #292c33; font-size: 11px; line-height: 1.5; vertical-align: middle; }
+.admin-audit-table th:first-child, .admin-audit-table td:first-child { padding-left: 20px; white-space: nowrap; }
+.admin-audit-table td small { display: block; max-width: 170px; overflow: hidden; margin-top: 3px; color: #74767e; font-size: 9px; text-overflow: ellipsis; }
+.admin-audit-action { display: inline-block; padding: 5px 7px; color: #eabf78; background: #332d22; border-radius: 4px; white-space: nowrap; }
+.admin-audit-action.image_cleanup { color: #9cc9df; background: #24313a; }
+.admin-audit-table tbody tr:hover { background: #202228; }
+@media (max-width: 700px) { .admin-audit-table { min-width: 760px; } .admin-audit-toolbar { align-items: flex-start; flex-direction: column; } .admin-audit-toolbar select { width: 100%; } }
+
+.admin-audit-panel { margin-top: 20px; background: var(--admin-surface); border: 1px solid var(--admin-line); border-radius: var(--admin-radius-card); box-shadow: var(--admin-shadow-card); }
+.admin-audit-toolbar { min-height: 72px; border-bottom-color: var(--admin-line); }
+.admin-audit-toolbar h2 { color: var(--admin-text); }
+.admin-audit-toolbar h2 small { color: var(--admin-text-2); }
+.admin-audit-toolbar select { min-height: 38px; color: var(--admin-text); background: #fff; border-color: var(--admin-line-strong); border-radius: var(--admin-radius-control); }
+.admin-audit-toolbar select:focus { border-color: var(--admin-primary); outline: 0; box-shadow: 0 0 0 3px rgb(37 99 235 / 10%); }
+.admin-audit-table th { color: var(--admin-text-2); background: #f7f9fc; border-bottom: 1px solid var(--admin-line); }
+.admin-audit-table td { color: #43536a; border-top-color: var(--admin-line); }
+.admin-audit-table td small { color: var(--admin-text-3); }
+.admin-audit-action { color: #355f9b; background: var(--admin-primary-soft); border-radius: 999px; }
+.admin-audit-action.image_cleanup { color: #25617c; background: #eaf7fb; }
+.admin-audit-table tbody tr:hover { background: #f7faff; }
+
+.admin-audit-panel { overflow: hidden; }
+.admin-audit-toolbar { min-height: 78px; padding: 16px 22px; align-items: center; }
+.admin-audit-toolbar h2 { margin: 5px 0 0; font-size: 18px; font-weight: 700; }
+.admin-audit-toolbar select { min-width: 190px; min-height: 40px; padding: 0 12px; font-size: 13px; }
+.admin-audit-table { min-width: 900px; }
+.admin-audit-table th { height: 46px; padding: 0 16px; font-size: 12px; font-weight: 600; }
+.admin-audit-table td { max-width: 420px; min-height: 58px; padding: 13px 16px; font-size: 13px; line-height: 1.55; }
+.admin-audit-table th:first-child, .admin-audit-table td:first-child { width: 190px; padding-left: 22px; font-variant-numeric: tabular-nums; }
+.admin-audit-table th:nth-child(2), .admin-audit-table td:nth-child(2) { width: 220px; }
+.admin-audit-table th:nth-child(3), .admin-audit-table td:nth-child(3) { width: 170px; }
+.admin-audit-table th:nth-child(4), .admin-audit-table td:nth-child(4) { width: 180px; }
+.admin-audit-table td small { max-width: 220px; font-size: 11px; }
+.admin-audit-action { padding: 5px 9px; border: 1px solid #d9e6fb; font-size: 11px; font-weight: 650; }
+.admin-audit-table tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 700px) {
+  .admin-audit-toolbar { align-items: stretch; padding: 16px; }
+  .admin-audit-toolbar select { width: 100%; }
+  .admin-audit-table th:first-child, .admin-audit-table td:first-child { padding-left: 16px; }
+}

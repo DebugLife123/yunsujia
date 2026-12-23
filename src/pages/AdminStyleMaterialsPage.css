@@ -1,0 +1,235 @@
+.admin-style-material-content .admin-heading { align-items: center; }
+.admin-style-material-actions { display: flex; gap: 10px; align-items: center; }
+.admin-style-material-actions > button { min-height: 38px; padding: 0 14px; border: 1px solid #4c5058; background: #252830; color: #eee9df; border-radius: 4px; cursor: pointer; }
+.admin-style-material-actions > button:first-of-type { border-color: #c59a61; color: #f3d5aa; }
+.admin-style-material-toolbar { display: flex; gap: 12px; align-items: end; padding: 15px; margin-bottom: 18px; border: 1px solid #30343d; background: #20232a; }
+.admin-style-material-toolbar label { display: grid; gap: 6px; color: #9b9da5; font-size: 12px; }
+.admin-style-material-toolbar select, .admin-style-material-toolbar input { min-height: 36px; padding: 0 10px; border: 1px solid #454952; background: #17191e; color: #eee9df; border-radius: 3px; }
+.admin-style-material-search { flex: 1; }
+.admin-style-material-toolbar > button { min-height: 36px; padding: 0 16px; border: 0; background: #b48451; color: #17191e; font-weight: 700; border-radius: 3px; cursor: pointer; }
+.admin-style-material-panel { border: 1px solid #30343d; background: #20232a; }
+.admin-style-material-panel > header { display: flex; justify-content: space-between; align-items: end; padding: 20px 22px; border-bottom: 1px solid #30343d; }
+.admin-style-material-panel > header h2 { margin: 5px 0 0; color: #f0ece3; font-size: 22px; }
+.admin-style-material-panel > header h2 small { color: #b48451; font-size: 13px; }
+.admin-style-material-panel > header p { margin: 0; max-width: 420px; color: #999ba2; font-size: 12px; }
+.admin-style-material-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px; }
+.admin-style-material-card { min-width: 0; padding: 16px; border: 1px solid #373b44; background: #181a20; }
+.admin-style-material-card-head { display: flex; justify-content: space-between; gap: 10px; }
+.admin-style-material-style { color: #c59a61; font-size: 11px; }
+.admin-style-material-card h3 { margin: 5px 0 0; color: #f0ece3; font-size: 16px; }
+.admin-style-material-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+.admin-style-material-meta span { padding: 4px 7px; border: 1px solid #393d46; color: #aaaab0; font-size: 11px; }
+.admin-style-material-source { min-height: 42px; margin: 13px 0; color: #858890; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-style-material-price { margin: 0 0 13px; color: #d6b17c; font-size: 12px; }
+.admin-style-material-card footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid #30343d; padding-top: 12px; }
+.admin-style-material-card footer small { color: #70727a; font-size: 10px; }
+.admin-style-material-card-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.admin-style-material-card-actions button { padding: 7px 10px; border: 1px solid #454952; background: transparent; color: #bcb8ae; cursor: pointer; font-size: 11px; }
+.admin-style-material-card-actions button + button { border-color: #b48451; color: #dbb47c; }
+.admin-style-material-card footer button { padding: 7px 10px; border: 1px solid #b48451; background: transparent; color: #dbb47c; cursor: pointer; }
+.admin-style-material-dialog { width: min(640px, calc(100vw - 32px)); }
+.admin-style-material-dialog > header { display: flex; justify-content: space-between; align-items: start; }
+.admin-style-material-dialog > header h2 { margin: 5px 0 0; color: #f0ece3; }
+.admin-style-material-dialog-source { color: #858890; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-style-material-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.admin-style-material-form label, .admin-style-material-note { display: grid; gap: 6px; color: #aaaab0; font-size: 12px; }
+.admin-style-material-form input, .admin-style-material-note textarea { padding: 10px; border: 1px solid #454952; background: #17191e; color: #f0ece3; border-radius: 3px; }
+.admin-style-material-note { margin-top: 12px; }
+.admin-style-material-note textarea { min-height: 92px; resize: vertical; }
+.admin-style-material-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.admin-style-material-dialog-actions button { min-height: 36px; padding: 0 14px; border: 1px solid #4a4d55; background: #292c33; color: #ded9cf; cursor: pointer; }
+.admin-style-material-dialog-actions button.primary { border-color: #b48451; background: #b48451; color: #17191e; font-weight: 700; }
+.admin-style-material-preview-backdrop { z-index: 30; }
+.admin-style-material-preview { width: min(980px, calc(100vw - 32px)); max-height: calc(100vh - 40px); display: grid; grid-template-rows: auto 1fr auto; background: #17191e; border: 1px solid #454952; }
+.admin-style-material-preview header, .admin-style-material-preview footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; color: #e8e2d8; }
+.admin-style-material-preview header { border-bottom: 1px solid #30343d; }
+.admin-style-material-preview header button { border: 0; background: transparent; color: #aaaab0; font-size: 24px; cursor: pointer; }
+.admin-style-material-preview img { display: block; width: 100%; max-height: calc(100vh - 150px); object-fit: contain; background: #0d0e11; }
+.admin-style-material-preview footer { border-top: 1px solid #30343d; color: #999ba2; font-size: 12px; }
+.admin-style-material-preview footer button { padding: 7px 11px; border: 1px solid #454952; background: #252830; color: #e8e2d8; cursor: pointer; }
+.admin-style-material-preview footer button:disabled { opacity: .4; cursor: not-allowed; }
+@media (max-width: 1000px) { .admin-style-material-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .admin-style-material-toolbar, .admin-style-material-panel > header { align-items: stretch; flex-direction: column; } .admin-style-material-grid { grid-template-columns: 1fr; } .admin-style-material-actions { flex-wrap: wrap; } }
+
+.admin-style-material-actions > button { color: var(--admin-primary); background: #fff; border-color: #d9e4f3; border-radius: var(--admin-radius-control); }
+.admin-style-material-actions > button:first-of-type { color: #fff; background: var(--admin-primary); border-color: var(--admin-primary); }
+.admin-style-material-actions > button:first-of-type:hover { background: #1d4ed8; }
+.admin-style-material-toolbar { gap: 14px; padding: 16px; background: var(--admin-surface); border-color: var(--admin-line); border-radius: var(--admin-radius-card); box-shadow: var(--admin-shadow-card); }
+.admin-style-material-toolbar label { color: var(--admin-text-2); }
+.admin-style-material-toolbar select, .admin-style-material-toolbar input { color: var(--admin-text); background: #fff; border-color: var(--admin-line-strong); border-radius: var(--admin-radius-control); }
+.admin-style-material-toolbar select:focus, .admin-style-material-toolbar input:focus { border-color: var(--admin-primary); outline: 0; box-shadow: 0 0 0 3px rgb(37 99 235 / 10%); }
+.admin-style-material-toolbar > button { color: #fff; background: var(--admin-primary); border-radius: var(--admin-radius-control); }
+.admin-style-material-panel { background: var(--admin-surface); border-color: var(--admin-line); border-radius: var(--admin-radius-card); box-shadow: var(--admin-shadow-card); }
+.admin-style-material-panel > header { border-bottom-color: var(--admin-line); }
+.admin-style-material-panel > header h2 { color: var(--admin-text); }
+.admin-style-material-panel > header h2 small { color: var(--admin-primary); }
+.admin-style-material-panel > header p { color: var(--admin-text-2); }
+.admin-style-material-card { background: #fbfcfe; border-color: var(--admin-line); border-radius: 10px; }
+.admin-style-material-card:hover { background: #f8fbff; border-color: #cbdcf4; }
+.admin-style-material-style { color: var(--admin-primary); }
+.admin-style-material-card h3 { color: var(--admin-text); }
+.admin-style-material-meta span { color: #355f9b; background: var(--admin-primary-soft); border-color: #d9e6fb; border-radius: 999px; }
+.admin-style-material-source { color: var(--admin-text-2); }
+.admin-style-material-price { color: #355f9b; }
+.admin-style-material-card footer { border-top-color: var(--admin-line); }
+.admin-style-material-card footer small { color: var(--admin-text-3); }
+.admin-style-material-card-actions button { color: var(--admin-primary); background: #fff; border-color: #d9e4f3; border-radius: 8px; }
+.admin-style-material-card-actions button + button, .admin-style-material-card footer button { color: #fff; background: var(--admin-primary); border-color: var(--admin-primary); border-radius: 8px; }
+.admin-style-material-dialog-source { color: var(--admin-text-2); }
+.admin-style-material-form label, .admin-style-material-note { color: var(--admin-text-2); }
+.admin-style-material-form input, .admin-style-material-note textarea { color: var(--admin-text); background: #fff; border-color: var(--admin-line-strong); border-radius: var(--admin-radius-control); }
+.admin-style-material-form input:focus, .admin-style-material-note textarea:focus { border-color: var(--admin-primary); outline: 0; box-shadow: 0 0 0 3px rgb(37 99 235 / 10%); }
+.admin-style-material-dialog-actions { border-top: 1px solid var(--admin-line); padding-top: 16px; }
+.admin-style-material-dialog-actions button { color: var(--admin-text-2); background: #fff; border-color: var(--admin-line-strong); border-radius: 8px; }
+.admin-style-material-dialog-actions button.primary { color: #fff; background: var(--admin-primary); border-color: var(--admin-primary); }
+.admin-style-material-preview { background: #fff; border-color: var(--admin-line); border-radius: 14px; box-shadow: var(--admin-shadow-pop); }
+.admin-style-material-preview header, .admin-style-material-preview footer { color: var(--admin-text); border-color: var(--admin-line); }
+.admin-style-material-preview header button { color: var(--admin-text-2); }
+.admin-style-material-preview img { background: #f3f5f8; }
+.admin-style-material-preview footer button { color: var(--admin-primary); background: #fff; border-color: #d9e4f3; border-radius: 8px; }
+
+/* Style material review alignment. */
+.admin-style-material-actions { gap: 8px; }
+.admin-style-material-actions > button { min-height: 40px; padding: 0 15px; font-size: 13px; font-weight: 600; }
+.admin-style-material-toolbar { display: grid; grid-template-columns: 150px 150px minmax(240px, 1fr) auto; align-items: end; gap: 12px; padding: 16px; }
+.admin-style-material-toolbar label { min-width: 0; gap: 7px; font-size: 12px; font-weight: 600; }
+.admin-style-material-toolbar select, .admin-style-material-toolbar input { width: 100%; box-sizing: border-box; min-height: 40px; font-size: 13px; }
+.admin-style-material-search { min-width: 0; }
+.admin-style-material-toolbar > button { min-height: 40px; min-width: 72px; padding: 0 16px; font-size: 13px; font-weight: 600; }
+.admin-style-material-panel > header { min-height: 78px; padding: 18px 22px; align-items: center; }
+.admin-style-material-panel > header h2 { font-size: 18px; font-weight: 700; }
+.admin-style-material-panel > header p { max-width: 360px; line-height: 1.5; text-align: right; }
+.admin-style-material-grid { gap: 16px; padding: 18px; }
+.admin-style-material-card { display: flex; min-height: 260px; padding: 18px; flex-direction: column; }
+.admin-style-material-card-head { align-items: flex-start; }
+.admin-style-material-card h3 { font-size: 17px; line-height: 1.4; }
+.admin-style-material-meta { gap: 7px; margin-top: 14px; }
+.admin-style-material-meta span { padding: 5px 9px; font-size: 12px; }
+.admin-style-material-source { flex: 1; min-height: 48px; margin: 14px 0; font-size: 12px; }
+.admin-style-material-card-actions { margin-top: auto; gap: 8px; }
+.admin-style-material-card-actions button { min-height: 36px; flex: 1; padding: 0 11px; font-size: 12px; font-weight: 600; }
+.admin-style-material-price { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
+.admin-style-material-card footer { padding-top: 12px; }
+.admin-style-material-card footer small { font-size: 11px; }
+.admin-style-material-dialog { max-height: calc(100vh - 48px); overflow: auto; }
+.admin-style-material-dialog > header { padding-bottom: 14px; border-bottom: 1px solid var(--admin-line); }
+.admin-style-material-dialog > header h2 { font-size: 20px; }
+.admin-style-material-dialog-source { margin: 14px 0 18px; line-height: 1.55; }
+.admin-style-material-form { gap: 14px; }
+.admin-style-material-form label, .admin-style-material-note { font-size: 13px; font-weight: 600; }
+.admin-style-material-form input, .admin-style-material-note textarea { min-height: 40px; font-size: 13px; }
+.admin-style-material-dialog-actions { gap: 8px; }
+.admin-style-material-dialog-actions button { min-width: 76px; min-height: 38px; font-size: 13px; font-weight: 600; }
+.admin-style-material-preview { overflow: hidden; }
+.admin-style-material-preview header { min-height: 52px; }
+.admin-style-material-preview header strong { font-size: 14px; }
+.admin-style-material-preview footer { min-height: 58px; }
+.admin-style-material-preview footer button { min-height: 34px; padding: 0 12px; font-size: 12px; font-weight: 600; }
+@media (max-width: 840px) {
+  .admin-style-material-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-style-material-search { grid-column: 1 / -1; }
+  .admin-style-material-toolbar > button { width: 100%; }
+  .admin-style-material-panel > header { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .admin-style-material-panel > header p { max-width: none; text-align: left; }
+}
+@media (max-width: 560px) {
+  .admin-style-material-toolbar { grid-template-columns: 1fr; }
+  .admin-style-material-search { grid-column: auto; }
+  .admin-style-material-actions { width: 100%; }
+  .admin-style-material-actions > button { flex: 1; }
+  .admin-style-material-grid { padding: 12px; }
+  .admin-style-material-dialog { padding: 20px; }
+  .admin-style-material-form { grid-template-columns: 1fr; }
+}
+
+/* Bring review actions in line with the rest of the light admin console. */
+.admin-style-material-content :is(.admin-style-material-actions > button,
+.admin-style-material-toolbar > button, .admin-style-material-card-actions button,
+.admin-style-material-card footer button, .admin-style-material-dialog-actions button,
+.admin-style-material-preview button) {
+  min-height: 40px;
+  box-sizing: border-box;
+  border-radius: var(--admin-radius-control);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color .16s ease, background .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease;
+}
+
+.admin-style-material-content :is(.admin-style-material-actions > button,
+.admin-style-material-card-actions button),
+.admin-style-material-dialog-actions button:not(.primary),
+.admin-style-material-preview button {
+  color: var(--admin-primary);
+  background: #fff;
+  border: 1px solid var(--admin-line-strong);
+}
+
+.admin-style-material-content :is(.admin-style-material-actions > button:first-of-type,
+.admin-style-material-toolbar > button,
+.admin-style-material-card-actions button + button,
+.admin-style-material-card footer button),
+.admin-style-material-dialog-actions button.primary {
+  color: #fff;
+  background: var(--admin-primary);
+  border: 1px solid var(--admin-primary);
+}
+
+.admin-style-material-content :is(.admin-style-material-actions > button,
+.admin-style-material-toolbar > button, .admin-style-material-card-actions button,
+.admin-style-material-card footer button):hover:not(:disabled),
+.admin-style-material-dialog-actions button:hover:not(:disabled),
+.admin-style-material-preview button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 9px rgb(37 99 235 / 12%);
+}
+
+.admin-style-material-content :is(.admin-style-material-actions > button:first-of-type,
+.admin-style-material-toolbar > button,
+.admin-style-material-card-actions button + button,
+.admin-style-material-card footer button):hover:not(:disabled),
+.admin-style-material-dialog-actions button.primary:hover:not(:disabled) {
+  color: #fff;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.admin-style-material-dialog-actions button:nth-child(2) {
+  color: #b4232c;
+  background: #fff7f7;
+  border-color: #f0c9cc;
+}
+
+.admin-style-material-dialog-actions button:nth-child(2):hover:not(:disabled) {
+  color: #9f1d25;
+  background: #fff0f1;
+  border-color: #e7aeb3;
+}
+
+.admin-style-material-content :is(button, input, select, textarea):focus-visible,
+.admin-style-material-dialog :is(button, input, select, textarea):focus-visible,
+.admin-style-material-preview :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
+}
+
+.admin-style-material-content button:disabled,
+.admin-style-material-dialog button:disabled,
+.admin-style-material-preview button:disabled {
+  transform: none;
+  box-shadow: none;
+  opacity: .56;
+  cursor: not-allowed;
+}
+
+.admin-style-material-preview button {
+  min-height: 36px;
+}
+
+@media (max-width: 560px) {
+  .admin-style-material-content :is(.admin-style-material-actions > button,
+  .admin-style-material-toolbar > button),
+  .admin-style-material-dialog-actions button {
+    min-height: 42px;
+  }
+}
