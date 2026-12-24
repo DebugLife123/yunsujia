@@ -41,6 +41,9 @@ app:
     settings-key: ${CREDIT_PAYMENT_SETTINGS_KEY:}
     callback-base-url: ${CREDIT_PAYMENT_CALLBACK_BASE_URL:}
     return-url: ${CREDIT_PAYMENT_RETURN_URL:}
+    test-product-enabled: ${PAYMENT_TEST_PRODUCT_ENABLED:false}
+    test-product-price-cents: ${PAYMENT_TEST_PRODUCT_PRICE_CENTS:10}
+    test-product-credits: ${PAYMENT_TEST_PRODUCT_CREDITS:1}
     wechat:
       app-id: ${CREDIT_WECHAT_APP_ID:}
       merchant-id: ${CREDIT_WECHAT_MERCHANT_ID:}

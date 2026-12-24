@@ -1,9 +1,9 @@
 import { createId } from '../utils/id';
 import { useEffect, useRef, useState } from 'react';
 import {
-  cancelRechargeOrder, createRechargeOrder, loadCredits, loadRechargeOrders, loadRechargePaymentChannels,
-  loadRechargeRate, rechargePaymentLabels, startRechargePayment,
-  type CreditSummary, type RechargeCheckout, type RechargeOrder, type RechargePaymentChannel,
+  cancelRechargeOrder, createRechargeOrder, createTestRechargeOrder, loadCredits, loadRechargeOrders, loadRechargePaymentChannels,
+  loadRechargeRate, loadTestProduct, rechargePaymentLabels, startRechargePayment,
+  type CreditSummary, type RechargeCheckout, type RechargeOrder, type RechargePaymentChannel, type TestProduct,
 } from '../services/creditRecharge';
 import './CreditsPage.css';
 
@@ -36,6 +36,15 @@ export default function CreditsPage() {
   const orderRequest = useRef<{ credits: number; key: string } | null>(null);
   const [rechargeRate, setRechargeRate] = useState<number | null>(null);
   const [rateError, setRateError] = useState('');
+  const [testProduct, setTestProduct] = useState<TestProduct | null>(null);
+  const [testOrderBusy, setTestOrderBusy] = useState(false);
+  const [testOrderError, setTestOrderError] = useState('');
+  useEffect(() => {
+    let active = true;
+    void loadTestProduct().then((product) => { if (active) setTestProduct(product); })
+      .catch(() => { if (active) setTestProduct(null); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     let active = true;
     void loadRechargeRate().then(({ creditsPerYuan }) => { if (active) setRechargeRate(creditsPerYuan); })
@@ -121,6 +130,20 @@ export default function CreditsPage() {
     catch (reason) { setOrderError(reason instanceof Error ? reason.message : '取消订单失败。'); }
     finally { setOrderBusy(false); }
   };
+  const createTestOrder = async () => {
+    if (!testProduct?.enabled || testOrderBusy) return;
+    setTestOrderBusy(true); setTestOrderError('');
+    try {
+      const order = await createTestRechargeOrder(`test-${createId()}`);
+      setOrders((current) => [order, ...current.filter((item) => item.id !== order.id)]);
+      if (order.status === 'PENDING_PAYMENT') {
+        if (paymentChannels.length) openPayment(order);
+        else setTestOrderError('在线付款方式暂未开放，请稍后重试。');
+      }
+    } catch (reason) {
+      setTestOrderError(reason instanceof Error ? reason.message : '创建测试订单失败。');
+    } finally { setTestOrderBusy(false); }
+  };
 
   return <div className="credits-page">
     <header className="credits-heading"><div><span>ACCOUNT / CREDITS</span><h1>我的积分</h1></div><button type="button" onClick={() => void load()} disabled={loading}>{loading ? '同步中' : '刷新'}</button></header>
@@ -136,6 +159,11 @@ export default function CreditsPage() {
         {rechargePlans.map((plan, index) => <button key={plan.credits} type="button" role="radio" aria-checked={selectedPlan === index} className={selectedPlan === index ? 'selected' : ''} onClick={() => setSelectedPlan(index)}><strong>{plan.credits} <span>积分</span></strong><small>{rechargeRate ? `¥${planPrice(plan.credits, rechargeRate)}` : '价格读取中'}</small></button>)}
       </div>
       <div className="credits-recharge-footer"><p>{paymentChannels.length ? paymentChannels.map((channel) => rechargePaymentLabels[channel]).join(' · ') : '在线付款暂未开放。创建订单后，请联系平台核实线下付款方式；确认到账后发放积分。'}</p><button type="button" disabled={!rechargeRate || orderBusy} onClick={() => setShowConfirmation(true)}>创建充值订单</button></div>
+      {testProduct?.enabled && <div className="credits-test-product">
+        <div><span>PAYMENT TEST</span><strong>{testProduct.name}</strong><small>¥{(testProduct.priceCents / 100).toFixed(2)} · 到账 {testProduct.credits} 积分（验证完成后下架）</small></div>
+        <button type="button" disabled={testOrderBusy || !paymentChannels.length} onClick={() => void createTestOrder()}>{testOrderBusy ? '创建中…' : `¥${(testProduct.priceCents / 100).toFixed(2)} 支付验证`}</button>
+        {testOrderError && <p className="credits-error" role="alert">{testOrderError}</p>}
+      </div>}
     </section>
     <section className="credits-orders"><header><h2>充值订单</h2><button type="button" onClick={() => { void loadRechargeOrders().then(setOrders).catch(() => setOrderError('充值订单读取失败。')); void load(); }}>刷新状态</button></header>
       {orderError && <p className="credits-error" role="alert">{orderError}</p>}

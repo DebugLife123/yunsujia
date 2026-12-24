@@ -43,6 +43,19 @@ public class CreditRechargeController {
         return ApiResponse.success(payments.availableChannels());
     }
 
+    @GetMapping("/api/v1/credits/test-product")
+    @PreAuthorize("hasRole('PERSONAL_USER')")
+    public ApiResponse<CreditRechargeService.TestProduct> testProduct() {
+        return ApiResponse.success(service.testProduct());
+    }
+
+    @PostMapping("/api/v1/credits/test-product-orders")
+    @PreAuthorize("hasRole('PERSONAL_USER')")
+    public ApiResponse<CreditRechargeService.Order> createTestOrder(@AuthenticationPrincipal Jwt jwt,
+            @RequestHeader("Idempotency-Key") @NotBlank @Size(min = 8, max = 160) String key) {
+        return ApiResponse.success(service.createTestOrder(UUID.fromString(jwt.getSubject()), key));
+    }
+
     @PostMapping("/api/v1/credits/recharge-orders/{id}/pay")
     @PreAuthorize("hasRole('PERSONAL_USER')")
     public ApiResponse<CreditPaymentGateway.Checkout> pay(@AuthenticationPrincipal Jwt jwt,

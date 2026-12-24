@@ -2,6 +2,7 @@ package com.decoration.saas;
 
 import com.decoration.auth.PlatformContactService;
 import com.decoration.shared.api.BusinessApiException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -17,14 +18,54 @@ public class CreditRechargeService {
                         int amountCents, String status, String paymentReference, Instant createdAt, Instant paidAt,
                         PaymentChannel paymentChannel) { }
     public enum PaymentChannel { WECHAT, ALIPAY }
+    public record TestProduct(boolean enabled, int priceCents, int credits, String name) { }
     record PaymentAttempt(Order order, long settingsRevision, String wechatCode) { }
 
     private final JdbcTemplate jdbc;
     private final PlatformContactService settings;
+    private final boolean testProductEnabled;
+    private final int testProductPriceCents;
+    private final int testProductCredits;
 
-    public CreditRechargeService(JdbcTemplate jdbc, PlatformContactService settings) {
+    public CreditRechargeService(JdbcTemplate jdbc, PlatformContactService settings,
+                                 @Value("${app.credit-payments.test-product-enabled:false}") boolean testProductEnabled,
+                                 @Value("${app.credit-payments.test-product-price-cents:10}") int testProductPriceCents,
+                                 @Value("${app.credit-payments.test-product-credits:1}") int testProductCredits) {
+        if (testProductPriceCents < 1 || testProductPriceCents > 100_000) throw new IllegalArgumentException("Test product price must be between 1 and 100000 cents");
+        if (testProductCredits < 1 || testProductCredits > 100_000) throw new IllegalArgumentException("Test product credits must be between 1 and 100000");
         this.jdbc = jdbc;
         this.settings = settings;
+        this.testProductEnabled = testProductEnabled;
+        this.testProductPriceCents = testProductPriceCents;
+        this.testProductCredits = testProductCredits;
+    }
+
+    public TestProduct testProduct() {
+        return new TestProduct(testProductEnabled, testProductPriceCents, testProductCredits, "支付验证测试套餐");
+    }
+
+    @Transactional
+    public Order createTestOrder(UUID userId, String key) {
+        if (!testProductEnabled) throw new BusinessApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "测试套餐未开启");
+        if (key == null || key.isBlank() || key.length() > 160) throw invalid("请求标识无效");
+        String normalizedKey = key.trim();
+        var existing = findByKey(userId, normalizedKey);
+        if (existing != null) {
+            if (existing.amountCents() != testProductPriceCents || existing.credits() != testProductCredits)
+                throw invalid("同一请求标识不能用于不同充值档位");
+            return existing;
+        }
+        int rate = Math.max(1, (int) Math.round(testProductCredits * 100.0 / testProductPriceCents));
+        UUID id = UUID.randomUUID();
+        int inserted = jdbc.update("""
+                insert into credit_recharge_orders(id, user_id, idempotency_key, credits, credits_per_yuan, amount_cents)
+                values (?, ?, ?, ?, ?, ?) on conflict (user_id, idempotency_key) do nothing
+                """, id, userId, normalizedKey, testProductCredits, rate, testProductPriceCents);
+        if (inserted == 1) return findById(id);
+        var concurrent = findByKey(userId, normalizedKey);
+        if (concurrent.credits() != testProductCredits || concurrent.amountCents() != testProductPriceCents)
+            throw invalid("同一请求标识不能用于不同充值档位");
+        return concurrent;
     }
 
     private final org.springframework.jdbc.core.RowMapper<Order> mapper = (rs, row) -> new Order(
