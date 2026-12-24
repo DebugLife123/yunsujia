@@ -36,6 +36,7 @@ public class CreditRechargeController {
     public record CreateRequest(@Min(1) int credits) { }
     public record ConfirmRequest(@NotBlank @Size(min = 6, max = 160) String paymentReference) { }
     public record PaymentRequest(@NotNull CreditRechargeService.PaymentChannel channel, boolean mobile) { }
+    public record SubscriptionRequest(@NotBlank @Size(max = 32) String planId) { }
 
     @GetMapping("/api/v1/credits/payment-channels")
     @PreAuthorize("hasRole('PERSONAL_USER')")
@@ -54,6 +55,20 @@ public class CreditRechargeController {
     public ApiResponse<CreditRechargeService.Order> createTestOrder(@AuthenticationPrincipal Jwt jwt,
             @RequestHeader("Idempotency-Key") @NotBlank @Size(min = 8, max = 160) String key) {
         return ApiResponse.success(service.createTestOrder(UUID.fromString(jwt.getSubject()), key));
+    }
+
+    @GetMapping("/api/v1/credits/subscription-offers")
+    @PreAuthorize("hasRole('PERSONAL_USER')")
+    public ApiResponse<List<CreditRechargeService.SubscriptionOffer>> subscriptionOffers() {
+        return ApiResponse.success(service.subscriptionOffers());
+    }
+
+    @PostMapping("/api/v1/credits/subscription-orders")
+    @PreAuthorize("hasRole('PERSONAL_USER')")
+    public ApiResponse<CreditRechargeService.Order> createSubscriptionOrder(@AuthenticationPrincipal Jwt jwt,
+            @RequestHeader("Idempotency-Key") @NotBlank @Size(min = 8, max = 160) String key,
+            @Valid @RequestBody SubscriptionRequest request) {
+        return ApiResponse.success(service.createSubscriptionOrder(UUID.fromString(jwt.getSubject()), request.planId(), key));
     }
 
     @PostMapping("/api/v1/credits/recharge-orders/{id}/pay")

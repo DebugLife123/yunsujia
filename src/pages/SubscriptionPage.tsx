@@ -4,7 +4,9 @@ import { useAppStore } from '../stores/appStore';
 import { Check, CircleHelp, Coins, Sparkles, X } from 'lucide-react';
 import { CREDIT_PACKS, PLANS, findPlan, formatCredits, formatPrice } from '../subscription/catalog';
 import type { Plan } from '../subscription/types';
-import { fetchCreditSummary, purchaseCredits, type CreditSummary } from '../services/credits';
+import { fetchCreditSummary, type CreditSummary } from '../services/credits';
+import { createRechargeOrder, createSubscriptionOrder, startRechargePayment } from '../services/creditRecharge';
+import { createId } from '../utils/id';
 import './SubscriptionPage.css';
 
 type Cycle = 'month' | 'year';
@@ -27,7 +29,7 @@ const FAQS = [
   ['积分怎么用？', '户型图分析和单张效果图各消耗 1 积分，房间局部编辑消耗 0.5 积分，全屋方案按空间数量扣减。生成成功才结算，失败自动返还。'],
   ['会员到期后，我的方案还在吗？', '已生成的效果图和历史方案不会删除。订阅权益和生成额度会按套餐周期变化，页面展示不影响已有项目。'],
   ['积分包和会员可以一起使用吗？', '可以。会员额度与积分包统一进入积分余额，按实际生成任务扣减。'],
-  ['现在可以直接购买吗？', '暂未开放支付。套餐和积分包仅供查看，不会扣款或发放积分。'],
+  ['支付方式和到账时间？', '支持支付宝在线支付。支付成功后系统会自动确认并到账积分，通常几秒内到账；如遇回调延迟，请稍后刷新页面或联系平台客服。'],
 ];
 
 function ActionNotice({ notice, onClose }: { notice: { tone: 'info' | 'success'; text: string }; onClose: () => void }) {
@@ -52,31 +54,65 @@ export default function SubscriptionPage() {
   const featuredId = cycle === 'year' ? 'pro_year' : 'pro_month';
   const currentPlan = findPlan((isAuthenticated ? summary?.planId as 'free' | 'pro_month' | 'pro_year' : undefined) || 'free');
   const monthlyPrice = useMemo(() => Math.round(findPlan('pro_year').priceCents / 12), []);
+  const returnedFromAlipay = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    return params.has('out_trade_no') || params.has('trade_no');
+  }, [location.search]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) { setSummary(null); return; }
     let active = true;
-    void fetchCreditSummary().then((data) => { if (active) setSummary(data); }).catch(() => undefined);
-    return () => { active = false; };
-  }, [isAuthenticated]);
+    let attempts = 0;
+    let timer: number | undefined;
+    const load = async () => {
+      try {
+        const data = await fetchCreditSummary();
+        if (!active) return;
+        setSummary(data);
+        if (returnedFromAlipay && data.planId && data.planId !== 'free' && timer !== undefined) {
+          window.clearInterval(timer);
+          timer = undefined;
+        }
+      } catch { /* Keep the previous summary when a refresh fails. */ }
+    };
+    void load();
+    if (returnedFromAlipay) {
+      timer = window.setInterval(() => {
+        attempts += 1;
+        void load();
+        if (attempts >= 12) {
+          if (timer !== undefined) window.clearInterval(timer);
+          timer = undefined;
+        }
+      }, 2500);
+    }
+    return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
+  }, [isAuthenticated, returnedFromAlipay]);
 
   const requireLogin = () => {
     const next = `${location.pathname}${location.search}${location.hash}`;
     navigate(`/login?next=${encodeURIComponent(next)}`);
   };
 
-  const purchase = async (payload: { planId?: string; packId?: string; label: string }) => {
+  const purchase = async (payload: { planId?: string; credits?: number; label: string }) => {
     if (!isAuthenticated) {
       requireLogin();
       return;
     }
+    if (purchasing) return;
     setPurchasing(payload.label);
+    setNotice(null);
     try {
-      const result = await purchaseCredits(payload);
-      setSummary(result.summary);
-      setNotice({ tone: 'success', text: `${payload.label}已到账 ${formatCredits(result.granted)} 积分，当前余额 ${formatCredits(result.balance)} 积分（演示购买，未接真实支付）。` });
+      const key = createId();
+      const order = payload.planId
+        ? await createSubscriptionOrder(payload.planId, key)
+        : await createRechargeOrder(payload.credits ?? 0, key);
+      const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const checkout = await startRechargePayment(order.id, 'ALIPAY', mobile);
+      if (!checkout.paymentUrl) throw new Error('支付宝收银台暂时不可用，请稍后重试。');
+      window.location.assign(checkout.paymentUrl);
     } catch (error) {
-      setNotice({ tone: 'info', text: error instanceof Error ? error.message : '积分到账失败，请稍后重试。' });
+      setNotice({ tone: 'info', text: error instanceof Error ? error.message : '支付宝下单失败，请稍后重试。' });
     } finally {
       setPurchasing('');
     }
@@ -90,7 +126,7 @@ export default function SubscriptionPage() {
         <div className="subscription-hero-copy">
           <span className="subscription-eyebrow">CREDITS & SUBSCRIPTION</span>
           <h1>用积分，把每一次灵感变成方案</h1>
-          <p>按创作量选择订阅或积分包。当前为展示版本，先把套餐、权益和积分消耗方式讲清楚。</p>
+          <p>按创作量选择订阅或积分包，支持支付宝在线支付，积分到账后即可用于效果图生成。</p>
         </div>
         {isAuthenticated ? <div className="subscription-balance" aria-label="当前积分概览">
           <div className="subscription-balance-icon"><Coins size={20} /></div>
@@ -127,7 +163,7 @@ export default function SubscriptionPage() {
                 <ul className="subscription-highlights">
                   {plan.highlights.map((item) => <li key={item}><Check size={15} aria-hidden="true" />{item}</li>)}
                 </ul>
-                <button className={`subscription-action ${featured ? 'primary' : ''}`} type="button" disabled={purchasing === plan.name} onClick={() => plan.id === 'free' ? (isAuthenticated ? setNotice({ tone: 'info', text: '免费体验方案无需购买，注册即赠 3 积分。' }) : requireLogin()) : void purchase({ planId: plan.id, label: plan.name })}>{plan.id === 'free' ? (isAuthenticated ? '当前体验方案' : '登录后体验') : purchasing === plan.name ? '到账中…' : '选择此方案'}</button>
+                <button className={`subscription-action ${featured ? 'primary' : ''}`} type="button" disabled={Boolean(purchasing)} onClick={() => plan.id === 'free' ? (isAuthenticated ? setNotice({ tone: 'info', text: '免费体验方案无需购买，注册即赠 3 积分。' }) : requireLogin()) : void purchase({ planId: plan.id, label: plan.name })}>{plan.id === 'free' ? (isAuthenticated ? '当前体验方案' : '登录后体验') : purchasing === plan.name ? '正在前往支付宝…' : '选择此方案'}</button>
               </article>
             );
           })}
@@ -144,7 +180,7 @@ export default function SubscriptionPage() {
               <span className="subscription-pack-name">{pack.name}</span>
               <div className="subscription-pack-total"><strong>{total}</strong><span>积分</span></div>
               <p>{pack.note}</p>
-              <div className="subscription-pack-footer"><div><strong>{formatPrice(pack.priceCents)}</strong><small>{formatPrice(Math.round(pack.priceCents / total))} / 积分</small></div><button type="button" disabled={purchasing === pack.name} onClick={() => void purchase({ packId: pack.id, label: pack.name })}>{!isAuthenticated ? '登录后购买' : purchasing === pack.name ? '到账中…' : '购买'}</button></div>
+              <div className="subscription-pack-footer"><div><strong>{formatPrice(pack.priceCents)}</strong><small>{formatPrice(Math.round(pack.priceCents / total))} / 积分</small></div><button type="button" disabled={Boolean(purchasing)} onClick={() => void purchase({ credits: pack.credits, label: pack.name })}>{!isAuthenticated ? '登录后购买' : purchasing === pack.name ? '正在前往支付宝…' : '购买'}</button></div>
             </article>;
           })}
         </div>
@@ -160,7 +196,7 @@ export default function SubscriptionPage() {
         <div className="subscription-faq-list">{FAQS.map(([question, answer]) => <details key={question}><summary>{question}<span>+</span></summary><p>{answer}</p></details>)}</div>
       </section>
 
-      <footer className="subscription-footnote"><Sparkles size={15} /><span>积分消耗已接入实际生成任务：预扣 → 成功结算 → 失败返还。购买为演示模式，不接入真实支付。</span>{isAuthenticated && <span className="subscription-current-plan">当前方案：{currentPlan.name}</span>}</footer>
+      <footer className="subscription-footnote"><Sparkles size={15} /><span>积分消耗已接入实际生成任务：预扣 → 成功结算 → 失败返还。订阅与积分包支持支付宝在线支付。</span>{isAuthenticated && <span className="subscription-current-plan">当前方案：{currentPlan.name}</span>}</footer>
     </main>
   );
 }

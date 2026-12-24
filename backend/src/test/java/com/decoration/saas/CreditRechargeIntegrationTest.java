@@ -276,6 +276,37 @@ class CreditRechargeIntegrationTest {
     }
 
     @Test
+    void alipaySubscriptionOrderCreditsAndActivatesPlan() throws Exception {
+        var providerKeys = paymentKeys();
+        var settings = paymentSettings(providerKeys);
+        var gateway = new CreditPaymentGateway(settings, new ObjectMapper(), rechargeService);
+        long before = service.summary(userId).account().balance();
+        var order = rechargeService.createSubscriptionOrder(userId, "pro_month", "subscription:" + UUID.randomUUID());
+        assertEquals(39800, order.amountCents());
+        assertEquals(448, order.credits());
+        assertEquals("SUBSCRIPTION", order.orderKind());
+        assertEquals("pro_month", order.planId());
+        assertEquals(1, order.planMonths());
+        var checkout = gateway.start(userId, order.id(), CreditRechargeService.PaymentChannel.ALIPAY, false);
+        var query = URLDecoder.decode(URI.create(checkout.paymentUrl()).getRawQuery(), StandardCharsets.UTF_8);
+        assertTrue(query.contains("method=alipay.trade.page.pay"));
+        assertTrue(query.contains("return_url=https://api.example.invalid/subscription"));
+        var mockMvc = MockMvcBuilders.standaloneSetup(new CreditRechargeController(rechargeService, gateway, settings)).build();
+        var form = new TreeMap<>(Map.of("app_id", "2026000000000000", "seller_id", "2088000000000000",
+                "out_trade_no", order.id().toString().replace("-", ""), "trade_no", "20260000000000000002",
+                "trade_status", "TRADE_SUCCESS", "total_amount", "398.00"));
+        String path = CreditPaymentGateway.CALLBACK_PATH + "/alipay";
+        mockMvc.perform(alipayForm(path, form, signAlipay(form, providerKeys))).andExpect(content().string("success"));
+        mockMvc.perform(alipayForm(path, form, signAlipay(form, providerKeys))).andExpect(content().string("success"));
+        assertEquals(before + 44800, service.summary(userId).account().balance());
+        var plan = jdbc.queryForMap("select plan_id, status, expires_at > now() as active from personal_subscriptions where user_id = ?", userId);
+        assertEquals("pro_month", plan.get("plan_id"));
+        assertEquals("ACTIVE", plan.get("status"));
+        assertEquals(Boolean.TRUE, plan.get("active"));
+        assertEquals(1, jdbc.queryForObject("select count(*) from personal_credit_ledger where user_id = ? and event_type = 'RECHARGE'", Integer.class, userId));
+    }
+
+    @Test
     void manualConfirmationRejectsOtherReferencesAndOnlineOrdersAndAudits() {
         var order = rechargeService.create(userId, "manual-owner-" + UUID.randomUUID(), 99);
         assertThrows(BusinessApiException.class, () -> rechargeService.cancel(UUID.randomUUID(), order.id()));

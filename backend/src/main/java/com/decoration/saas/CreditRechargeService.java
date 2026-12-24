@@ -16,9 +16,10 @@ import java.util.UUID;
 public class CreditRechargeService {
     public record Order(UUID id, UUID userId, String email, int credits, int creditsPerYuan,
                         int amountCents, String status, String paymentReference, Instant createdAt, Instant paidAt,
-                        PaymentChannel paymentChannel) { }
+                        PaymentChannel paymentChannel, String orderKind, String planId, Integer planMonths) { }
     public enum PaymentChannel { WECHAT, ALIPAY }
     public record TestProduct(boolean enabled, int priceCents, int credits, String name) { }
+    public record SubscriptionOffer(String planId, String name, int priceCents, int credits, int months) { }
     record PaymentAttempt(Order order, long settingsRevision, String wechatCode) { }
 
     private final JdbcTemplate jdbc;
@@ -42,6 +43,53 @@ public class CreditRechargeService {
 
     public TestProduct testProduct() {
         return new TestProduct(testProductEnabled, testProductPriceCents, testProductCredits, "支付验证测试套餐");
+    }
+
+    private static final List<SubscriptionOffer> SUBSCRIPTION_OFFERS = List.of(
+            new SubscriptionOffer("pro_month", "专业版 · 月付", 39800, 448, 1),
+            new SubscriptionOffer("pro_year", "旗舰年卡", 398000, 4980, 12));
+
+    public List<SubscriptionOffer> subscriptionOffers() {
+        return SUBSCRIPTION_OFFERS;
+    }
+
+    private static SubscriptionOffer findSubscriptionOffer(String planId) {
+        return SUBSCRIPTION_OFFERS.stream().filter(offer -> offer.planId().equals(planId))
+                .findFirst().orElseThrow(() -> invalid("请选择有效的订阅方案"));
+    }
+
+    public static String orderSubject(Order order) {
+        if (!"SUBSCRIPTION".equals(order.orderKind())) return "云速佳积分充值";
+        return SUBSCRIPTION_OFFERS.stream().filter(offer -> offer.planId().equals(order.planId()))
+                .map(SubscriptionOffer::name).findFirst().map(name -> "云速佳" + name).orElse("云速佳会员订阅");
+    }
+
+    @Transactional
+    public Order createSubscriptionOrder(UUID userId, String planId, String key) {
+        var offer = findSubscriptionOffer(planId);
+        if (key == null || key.isBlank() || key.length() > 160) throw invalid("请求标识无效");
+        String normalizedKey = key.trim();
+        var existing = findByKey(userId, normalizedKey);
+        if (existing != null) {
+            if (!"SUBSCRIPTION".equals(existing.orderKind()) || !offer.planId().equals(existing.planId())
+                    || existing.amountCents() != offer.priceCents() || existing.credits() != offer.credits())
+                throw invalid("同一请求标识不能用于不同购买项目");
+            return existing;
+        }
+        int rate = Math.max(1, (int) Math.round(offer.credits() * 100.0 / offer.priceCents()));
+        UUID id = UUID.randomUUID();
+        int inserted = jdbc.update("""
+                insert into credit_recharge_orders(id, user_id, idempotency_key, credits, credits_per_yuan,
+                    amount_cents, order_kind, plan_id, plan_months)
+                values (?, ?, ?, ?, ?, ?, 'SUBSCRIPTION', ?, ?)
+                on conflict (user_id, idempotency_key) do nothing
+                """, id, userId, normalizedKey, offer.credits(), rate, offer.priceCents(), offer.planId(), offer.months());
+        if (inserted == 1) return findById(id);
+        var concurrent = findByKey(userId, normalizedKey);
+        if (!"SUBSCRIPTION".equals(concurrent.orderKind()) || !offer.planId().equals(concurrent.planId())
+                || concurrent.amountCents() != offer.priceCents() || concurrent.credits() != offer.credits())
+            throw invalid("同一请求标识不能用于不同购买项目");
+        return concurrent;
     }
 
     @Transactional
@@ -73,7 +121,8 @@ public class CreditRechargeService {
             rs.getInt("credits"), rs.getInt("credits_per_yuan"), rs.getInt("amount_cents"),
             rs.getString("status"), rs.getString("payment_reference"), rs.getTimestamp("created_at").toInstant(),
             rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant(),
-            rs.getString("payment_channel") == null ? null : PaymentChannel.valueOf(rs.getString("payment_channel")));
+            rs.getString("payment_channel") == null ? null : PaymentChannel.valueOf(rs.getString("payment_channel")),
+            rs.getString("order_kind"), rs.getString("plan_id"), rs.getObject("plan_months", Integer.class));
 
     public List<Order> forUser(UUID userId) { return list("where o.user_id = ?", userId); }
     public List<Order> forAdmin() { return list("", new Object[0]); }
@@ -192,9 +241,29 @@ public class CreditRechargeService {
         long after = Math.addExact(balance, units);
         jdbc.update("update personal_credit_accounts set balance = ?, version = version + 1, updated_at = now() where user_id = ?", after, order.userId());
         jdbc.update("update credit_recharge_orders set status = 'PAID', payment_reference = ?, paid_at = now() where id = ?", paymentReference, id);
+        String note = "SUBSCRIPTION".equals(order.orderKind())
+                ? "订阅订单 " + id + "：" + orderSubject(order)
+                : "充值订单 " + id;
         jdbc.update("insert into personal_credit_ledger(user_id, delta, balance_after, event_type, note) values (?, ?, ?, 'RECHARGE', ?)",
-                order.userId(), units, after, "充值订单 " + id);
+                order.userId(), units, after, note);
+        applySubscription(order);
         return findById(id);
+    }
+
+    private void applySubscription(Order order) {
+        if (!"SUBSCRIPTION".equals(order.orderKind()) || order.planId() == null || order.planMonths() == null) return;
+        jdbc.update("""
+                insert into personal_subscriptions(user_id, plan_id, status, started_at, expires_at, version, created_at, updated_at)
+                values (?, ?, 'ACTIVE', now(), now() + cast(? as integer) * interval '1 month', 0, now(), now())
+                on conflict (user_id) do update set
+                    plan_id = excluded.plan_id,
+                    status = 'ACTIVE',
+                    started_at = case when personal_subscriptions.status = 'ACTIVE' and personal_subscriptions.expires_at > now()
+                                      then personal_subscriptions.started_at else now() end,
+                    expires_at = greatest(personal_subscriptions.expires_at, now()) + cast(? as integer) * interval '1 month',
+                    version = personal_subscriptions.version + 1,
+                    updated_at = now()
+                """, order.userId(), order.planId(), order.planMonths(), order.planMonths());
     }
 
     private Order findByKey(UUID userId, String key) {

@@ -103,19 +103,22 @@ public class CreditPaymentGateway {
         var content = json.writeValueAsString(Map.of(
                 "out_trade_no", merchantOrderNo(order.id()),
                 "total_amount", BigDecimal.valueOf(order.amountCents(), 2).toPlainString(),
-                "subject", "云速佳积分充值",
+                "subject", CreditRechargeService.orderSubject(order),
                 "product_code", mobile ? "QUICK_WAP_WAY" : "FAST_INSTANT_TRADE_PAY"));
+        String returnUrl = "SUBSCRIPTION".equals(order.orderKind())
+                ? settings.value("callback-base-url").replaceAll("/+$", "") + "/subscription"
+                : settings.value("return-url");
         String url;
         if (mobile) {
             var request = new AlipayTradeWapPayRequest();
             request.setNotifyUrl(callbackUrl(settings, "/alipay"));
-            request.setReturnUrl(settings.value("return-url"));
+            request.setReturnUrl(returnUrl);
             request.setBizContent(content);
             url = client.pageExecute(request, "GET").getBody();
         } else {
             var request = new AlipayTradePagePayRequest();
             request.setNotifyUrl(callbackUrl(settings, "/alipay"));
-            request.setReturnUrl(settings.value("return-url"));
+            request.setReturnUrl(returnUrl);
             request.setBizContent(content);
             url = client.pageExecute(request, "GET").getBody();
         }

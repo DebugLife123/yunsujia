@@ -8,7 +8,7 @@ export interface CreditSummary {
 export interface AdminCreditUser { userId: string; email: string; displayName: string; balance: number; updatedAt: string }
 export type RechargePaymentChannel = 'WECHAT' | 'ALIPAY';
 export const rechargePaymentLabels: Record<RechargePaymentChannel, string> = { WECHAT: '微信支付', ALIPAY: '支付宝' };
-export interface RechargeOrder { id: string; userId: string; email: string; credits: number; creditsPerYuan: number; amountCents: number; status: 'PENDING_PAYMENT' | 'PAID' | 'CANCELLED'; paymentReference: string | null; createdAt: string; paidAt: string | null; paymentChannel?: RechargePaymentChannel | null }
+export interface RechargeOrder { id: string; userId: string; email: string; credits: number; creditsPerYuan: number; amountCents: number; status: 'PENDING_PAYMENT' | 'PAID' | 'CANCELLED'; paymentReference: string | null; createdAt: string; paidAt: string | null; paymentChannel?: RechargePaymentChannel | null; orderKind?: 'CREDIT_PACK' | 'SUBSCRIPTION'; planId?: string | null; planMonths?: number | null }
 export interface TestProduct { enabled: boolean; priceCents: number; credits: number; name: string }
 export interface RechargeCheckout { channel: RechargePaymentChannel; qrImage: string | null; paymentUrl: string | null }
 export interface PaymentChannelSettings {
@@ -42,6 +42,7 @@ export const loadRechargeOrders = () => apiRequest<RechargeOrder[]>('/api/v1/cre
 export const createRechargeOrder = (credits: number, key: string) => apiRequest<RechargeOrder>('/api/v1/credits/recharge-orders', { method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify({ credits }) });
 export const loadTestProduct = () => apiRequest<TestProduct>('/api/v1/credits/test-product');
 export const createTestRechargeOrder = (key: string) => apiRequest<RechargeOrder>('/api/v1/credits/test-product-orders', { method: 'POST', headers: { 'Idempotency-Key': key } });
+export const createSubscriptionOrder = (planId: string, key: string) => apiRequest<RechargeOrder>('/api/v1/credits/subscription-orders', { method: 'POST', headers: { 'Idempotency-Key': key }, body: JSON.stringify({ planId }) });
 export const cancelRechargeOrder = (id: string) => apiRequest<RechargeOrder>(`/api/v1/credits/recharge-orders/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
 export const loadAdminRechargeOrders = () => apiRequest<RechargeOrder[]>('/api/v1/admin/credits/recharge-orders');
 export const confirmRechargeOrder = (id: string, paymentReference: string) => apiRequest<RechargeOrder>(`/api/v1/admin/credits/recharge-orders/${encodeURIComponent(id)}/confirm`, { method: 'POST', body: JSON.stringify({ paymentReference }) });

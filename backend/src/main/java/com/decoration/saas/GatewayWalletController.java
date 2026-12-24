@@ -55,6 +55,11 @@ public class GatewayWalletController {
             """, owner);
         var balance = db.queryForObject("select coalesce((select balance from personal_credit_accounts where user_id=?),0)/100.0",Double.class,owner);
         var pending = db.queryForObject("select coalesce(sum(units),0)/100.0 from personal_credit_operations where user_id=? and status='RESERVED'",Double.class,owner);
-        return ApiResponse.success(Map.of("entries",rows,"summary", Map.of("userId", owner,"balance",balance,"pendingHolds",pending,"planId","free")));
+        String activePlanId = db.query("""
+            select plan_id from personal_subscriptions
+            where user_id = ? and status = 'ACTIVE' and expires_at > now()
+            """, (rs, row) -> rs.getString(1), owner).stream().findFirst().orElse(null);
+        return ApiResponse.success(Map.of("entries",rows,"summary", Map.of("userId", owner,"balance",balance,
+                "pendingHolds",pending,"planId", activePlanId == null ? "free" : activePlanId)));
     }
 }
