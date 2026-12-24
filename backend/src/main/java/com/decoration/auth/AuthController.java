@@ -54,7 +54,7 @@ public class AuthController {
                                                                        HttpServletRequest httpRequest) {
         var forwarded = httpRequest.getHeader("X-Forwarded-For");
         var ip = forwarded == null || forwarded.isBlank() ? httpRequest.getRemoteAddr() : forwarded.split(",")[0].trim();
-        return ApiResponse.success(smsVerification.sendRegistrationCode(request.phone(), request.purpose(),
+        return ApiResponse.success(smsVerification.sendCode(request.phone(), request.purpose(),
                 request.captchaId(), request.captchaCode(), ip));
     }
 
@@ -66,6 +66,11 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         return ApiResponse.success(service.login(request, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr()));
+    }
+
+    @PostMapping("/sms-login")
+    public ApiResponse<AuthResponse> smsLogin(@Valid @RequestBody AuthDtos.SmsLoginRequest request, HttpServletRequest httpRequest) {
+        return ApiResponse.success(service.smsLogin(request, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr()));
     }
 
     @PostMapping("/admin/login")

@@ -29,7 +29,7 @@ public class CaptchaService {
         cleanup();
         if (captchas.size() >= 10000) throw new BusinessApiException(HttpStatus.TOO_MANY_REQUESTS, "CAPTCHA_BUSY", "验证码请求较多，请稍后重试");
         var id = UUID.randomUUID();
-        var code = randomCode(5);
+        var code = randomCode(4);
         captchas.put(id, new CaptchaEntry(code, Instant.now().plusSeconds(TTL_SECONDS), 0));
         return new CaptchaResponse(id, pngDataUrl(code), TTL_SECONDS);
     }
@@ -80,7 +80,7 @@ public class CaptchaService {
             graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 25));
             for (var i = 0; i < code.length(); i++) {
                 graphics.setColor(new Color(37, 99, 235));
-                graphics.drawString(String.valueOf(code.charAt(i)), 36 + i * 27, 35 + random.nextInt(7) - 3);
+                graphics.drawString(String.valueOf(code.charAt(i)), 43 + i * 27, 35 + random.nextInt(7) - 3);
             }
         } finally {
             graphics.dispose();

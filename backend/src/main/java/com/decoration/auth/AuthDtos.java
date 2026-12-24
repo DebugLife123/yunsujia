@@ -33,6 +33,11 @@ public final class AuthDtos {
             @Size(max = 12) String captchaCode) {
     }
 
+    public record SmsLoginRequest(
+            @Size(max = 32) String phone,
+            @Size(max = 12) String smsCode) {
+    }
+
     public record LoginRequest(
             @Size(max = 320) String email,
             @NotBlank @Size(max = 128) String password,

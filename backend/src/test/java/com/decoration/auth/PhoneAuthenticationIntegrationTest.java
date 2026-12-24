@@ -90,7 +90,20 @@ class PhoneAuthenticationIntegrationTest {
         var registration = auth.register(new RegisterRequest(null, "Phone-account-2026!", "短信用户", "PERSONAL", null,
                 "PHONE", phone, null, null, "654321"), "test", "127.0.0.1");
         assertEquals(phone, registration.user().phone());
-        var reused = assertThrows(BusinessApiException.class, () -> smsVerification.verifyRegistrationCode(phone, "654321"));
+        var reused = assertThrows(BusinessApiException.class, () -> smsVerification.verifyCode(phone, "REGISTER", "654321"));
+        assertEquals("SMS_CODE_INVALID", reused.code());
+    }
+
+    @Test
+    void logsInWithPhoneSmsCode() throws Exception {
+        var rawPhone = "+86136" + uniqueDigits();
+        var phone = SmsVerificationService.normalizePhone(rawPhone);
+        register(rawPhone);
+        issueSmsCode(phone, "LOGIN", "246810");
+        var login = auth.smsLogin(new com.decoration.auth.AuthDtos.SmsLoginRequest(rawPhone, "246810"), "test", "127.0.0.1");
+        assertEquals(phone, login.user().phone());
+        assertEquals("PERSONAL_USER", login.user().role());
+        var reused = assertThrows(BusinessApiException.class, () -> smsVerification.verifyCode(phone, "LOGIN", "246810"));
         assertEquals("SMS_CODE_INVALID", reused.code());
     }
 
@@ -122,10 +135,14 @@ class PhoneAuthenticationIntegrationTest {
     }
 
     private void issueSmsCode(String phone, String code) {
+        issueSmsCode(phone, "REGISTER", code);
+    }
+
+    private void issueSmsCode(String phone, String purpose, String code) {
         jdbc.update("""
                 insert into auth_sms_codes(id, phone, purpose, code_hash, expires_at)
-                values (?, ?, 'REGISTER', ?, now() + interval '5 minutes')
-                """, UUID.randomUUID(), phone, new BCryptPasswordEncoder().encode(code));
+                values (?, ?, ?, ?, now() + interval '5 minutes')
+                """, UUID.randomUUID(), phone, purpose, new BCryptPasswordEncoder().encode(code));
     }
 
     private CaptchaCode captchaIdAndCode() throws Exception {

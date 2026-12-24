@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class SmsVerificationService {
     public static final String PURPOSE_REGISTER = "REGISTER";
+    public static final String PURPOSE_LOGIN = "LOGIN";
     private static final int MAX_ATTEMPTS = 5;
     private static final int MAX_PER_HOUR = 5;
     private static final int MAX_PER_DAY = 10;
@@ -33,6 +34,9 @@ public class SmsVerificationService {
 
     public record SmsCodeSent(int expiresInSeconds, int resendAfterSeconds) { }
 
+    private record PhoneAccount(String role, String status) { }
+    private record CodeRow(UUID id, String codeHash, int attempts) { }
+
     public SmsVerificationService(JdbcTemplate jdbc, CaptchaService captcha, SmsCodeSender sender,
                                   @Value("${app.sms.code-expire-minutes:5}") int expireMinutes,
                                   @Value("${app.sms.resend-cooldown-seconds:60}") int resendCooldownSeconds) {
@@ -45,13 +49,24 @@ public class SmsVerificationService {
         this.resendCooldownSeconds = resendCooldownSeconds;
     }
 
-    public SmsCodeSent sendRegistrationCode(String rawPhone, String purpose, String captchaId, String captchaCode, String ipAddress) {
-        if (!PURPOSE_REGISTER.equalsIgnoreCase(purpose == null ? "" : purpose.trim())) throw invalid("不支持的验证码用途");
+    public SmsCodeSent sendCode(String rawPhone, String purpose, String captchaId, String captchaCode, String ipAddress) {
+        var normalizedPurpose = normalizePurpose(purpose);
         var phone = normalizePhone(rawPhone);
         captcha.verify(captchaId, captchaCode);
-        if (existsPhone(phone)) throw new BusinessApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS", "该手机号已注册");
-        synchronized (sendLock(phone)) {
-            checkRateLimits(phone);
+        var account = findPhoneAccount(phone);
+        if (PURPOSE_REGISTER.equals(normalizedPurpose)) {
+            if (account != null) throw new BusinessApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS", "该手机号已注册，请直接登录");
+        } else {
+            if (account == null) throw invalid("该手机号尚未注册，请先注册");
+            if (!"ACTIVE".equals(account.status())) {
+                throw new BusinessApiException(HttpStatus.FORBIDDEN, "ACCOUNT_UNAVAILABLE", "该账号当前不可用，请联系平台管理员");
+            }
+            if (!"PERSONAL_USER".equals(account.role()) && !"COMPANY_ADMIN".equals(account.role())) {
+                throw new BusinessApiException(HttpStatus.FORBIDDEN, "ACCOUNT_ROLE_NOT_ALLOWED", "该账号请使用对应的后台登录入口");
+            }
+        }
+        synchronized (sendLock(phone + ":" + normalizedPurpose)) {
+            checkRateLimits(phone, normalizedPurpose);
             var code = String.format("%06d", random.nextInt(1_000_000));
             var id = UUID.randomUUID();
             var now = Instant.now();
@@ -59,11 +74,11 @@ public class SmsVerificationService {
             jdbc.update("""
                     update auth_sms_codes set consumed_at = now()
                     where phone = ? and purpose = ? and consumed_at is null
-                    """, phone, PURPOSE_REGISTER);
+                    """, phone, normalizedPurpose);
             jdbc.update("""
                     insert into auth_sms_codes(id, phone, purpose, code_hash, expires_at, created_at, send_ip)
                     values (?, ?, ?, ?, ?, ?, ?)
-                    """, id, phone, PURPOSE_REGISTER, encoder.encode(code), Timestamp.from(expiresAt), Timestamp.from(now), truncate(ipAddress, 64));
+                    """, id, phone, normalizedPurpose, encoder.encode(code), Timestamp.from(expiresAt), Timestamp.from(now), truncate(ipAddress, 64));
             try {
                 var providerRequestId = sender.send(phone, code, expireMinutes);
                 if (providerRequestId != null && !providerRequestId.isBlank()) {
@@ -79,7 +94,8 @@ public class SmsVerificationService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessApiException.class)
-    public void verifyRegistrationCode(String rawPhone, String code) {
+    public void verifyCode(String rawPhone, String purpose, String code) {
+        var normalizedPurpose = normalizePurpose(purpose);
         var phone = normalizePhone(rawPhone);
         if (code == null || !code.trim().matches("\\d{6}")) throw invalidSms("请输入 6 位短信验证码");
         var rows = jdbc.query("""
@@ -87,7 +103,7 @@ public class SmsVerificationService {
                 where phone = ? and purpose = ? and consumed_at is null and expires_at > now()
                 order by created_at desc limit 1 for update
                 """, (rs, row) -> new CodeRow(rs.getObject("id", UUID.class), rs.getString("code_hash"), rs.getInt("attempts")),
-                phone, PURPOSE_REGISTER);
+                phone, normalizedPurpose);
         if (rows.isEmpty()) throw invalidSms("验证码已过期，请重新获取");
         var row = rows.getFirst();
         if (row.attempts() >= MAX_ATTEMPTS) throw invalidSms("验证码错误次数过多，请重新获取");
@@ -112,34 +128,41 @@ public class SmsVerificationService {
         return phone;
     }
 
-    private void checkRateLimits(String phone) {
+    private static String normalizePurpose(String purpose) {
+        var value = purpose == null ? "" : purpose.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!PURPOSE_REGISTER.equals(value) && !PURPOSE_LOGIN.equals(value)) throw invalid("不支持的验证码用途");
+        return value;
+    }
+
+    private PhoneAccount findPhoneAccount(String phone) {
+        var rows = jdbc.query("""
+                select role, account_status from auth_users
+                where regexp_replace(phone, '[^0-9+]', '', 'g') in (?, ?)
+                """, (rs, row) -> new PhoneAccount(rs.getString("role"), rs.getString("account_status")), phone, "+86" + phone);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    private void checkRateLimits(String phone, String purpose) {
         var now = Instant.now();
         var lastSentAt = jdbc.query("""
                 select created_at from auth_sms_codes where phone = ? and purpose = ?
                 order by created_at desc limit 1
-                """, rs -> rs.next() ? rs.getTimestamp(1).toInstant() : null, phone, PURPOSE_REGISTER);
+                """, rs -> rs.next() ? rs.getTimestamp(1).toInstant() : null, phone, purpose);
         if (lastSentAt != null && lastSentAt.plusSeconds(resendCooldownSeconds).isAfter(now)) {
             throw tooMany("验证码发送过于频繁，请稍后再试");
         }
         var hourly = jdbc.queryForObject("""
                 select count(*) from auth_sms_codes where phone = ? and purpose = ? and created_at >= ?
-                """, Integer.class, phone, PURPOSE_REGISTER, Timestamp.from(now.minusSeconds(3600)));
+                """, Integer.class, phone, purpose, Timestamp.from(now.minusSeconds(3600)));
         if (hourly != null && hourly >= MAX_PER_HOUR) throw tooMany("该手机号发送次数过多，请稍后再试");
         var daily = jdbc.queryForObject("""
                 select count(*) from auth_sms_codes where phone = ? and purpose = ? and created_at >= ?
-                """, Integer.class, phone, PURPOSE_REGISTER, Timestamp.from(now.minusSeconds(86400)));
+                """, Integer.class, phone, purpose, Timestamp.from(now.minusSeconds(86400)));
         if (daily != null && daily >= MAX_PER_DAY) throw tooMany("该手机号今日发送次数已达上限，请明天再试");
     }
 
-    private boolean existsPhone(String phone) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists(select 1 from auth_users
-                where regexp_replace(phone, '[^0-9+]', '', 'g') in (?, ?))
-                """, Boolean.class, phone, "+86" + phone));
-    }
-
-    private Object sendLock(String phone) {
-        return sendLocks.computeIfAbsent(phone, key -> new Object());
+    private Object sendLock(String key) {
+        return sendLocks.computeIfAbsent(key, ignored -> new Object());
     }
 
     private static String truncate(String value, int length) {
@@ -157,6 +180,4 @@ public class SmsVerificationService {
     private static BusinessApiException tooMany(String message) {
         return new BusinessApiException(HttpStatus.TOO_MANY_REQUESTS, "SMS_TOO_FREQUENT", message);
     }
-
-    private record CodeRow(UUID id, String codeHash, int attempts) { }
 }

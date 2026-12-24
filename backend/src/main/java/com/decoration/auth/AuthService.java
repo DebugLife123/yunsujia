@@ -3,6 +3,7 @@ package com.decoration.auth;
 import com.decoration.auth.AuthDtos.AuthResponse;
 import com.decoration.auth.AuthDtos.LoginRequest;
 import com.decoration.auth.AuthDtos.RegisterRequest;
+import com.decoration.auth.AuthDtos.SmsLoginRequest;
 import com.decoration.auth.AuthDtos.UpdateProfileRequest;
 import com.decoration.auth.AuthDtos.ChangePasswordRequest;
 import com.decoration.auth.AuthDtos.User;
@@ -66,7 +67,7 @@ public class AuthService {
             if (existsPhone(phone)) {
                 throw new BusinessApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS", "该手机号已注册");
             }
-            smsVerification.verifyRegistrationCode(phone, request.smsCode());
+            smsVerification.verifyCode(phone, SmsVerificationService.PURPOSE_REGISTER, request.smsCode());
         } else {
             validateEmail(email);
             if (exists(email)) {
@@ -107,6 +108,40 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request, String userAgent, String ipAddress) {
         return login(request, false, userAgent, ipAddress);
+    }
+
+    @Transactional
+    public AuthResponse smsLogin(SmsLoginRequest request, String userAgent, String ipAddress) {
+        var phone = normalizePhone(request.phone());
+        var rows = jdbc.query("""
+                select id, email, phone, password_hash, display_name, account_type, company_id, role,
+                       created_at, last_login_at, avatar_id, account_status
+                from auth_users where regexp_replace(phone, '[^0-9+]', '', 'g') in (?, ?) for update
+                """,
+                (rs, row) -> new Account(rs.getObject("id", UUID.class), rs.getString("email"), rs.getString("phone"),
+                        rs.getString("password_hash"), rs.getString("display_name"), rs.getString("account_type"),
+                        rs.getObject("company_id", UUID.class), rs.getString("role"),
+                        rs.getTimestamp("created_at").toInstant(),
+                        rs.getTimestamp("last_login_at") == null ? null : rs.getTimestamp("last_login_at").toInstant(),
+                        rs.getObject("avatar_id", UUID.class), rs.getString("account_status")),
+                phone, "+86" + phone);
+        if (rows.isEmpty()) {
+            throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "手机号或验证码不正确");
+        }
+        var account = rows.getFirst();
+        if (!"ACTIVE".equals(account.status())) {
+            var contact = platformContact.publicContact();
+            throw new BusinessApiException(HttpStatus.FORBIDDEN, "ACCOUNT_UNAVAILABLE",
+                    contact.message().isBlank() ? "账号已停用或删除，请联系平台管理员" : contact.message(), contact);
+        }
+        if (!"PERSONAL_USER".equals(account.role()) && !"COMPANY_ADMIN".equals(account.role())) {
+            throw new BusinessApiException(HttpStatus.FORBIDDEN, "ACCOUNT_ROLE_NOT_ALLOWED", "该账号请使用对应的后台登录入口");
+        }
+        smsVerification.verifyCode(phone, SmsVerificationService.PURPOSE_LOGIN, request.smsCode());
+        var lastLoginAt = Instant.now();
+        jdbc.update("update auth_users set last_login_at = ? where id = ?", Timestamp.from(lastLoginAt), account.id());
+        return issue(account.id(), account.email(), account.phone(), account.displayName(), account.accountType(), account.companyId(),
+                account.role(), account.createdAt(), lastLoginAt, account.avatarId(), userAgent, ipAddress);
     }
 
     @Transactional
