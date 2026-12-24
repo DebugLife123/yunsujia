@@ -75,12 +75,13 @@ async function startPlan(t, fixture, source) {
   const root = await mkdtemp(join(tmpdir(), 'designer-plan-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const wallet = await listen(t, (req, res) => {
+    const otherAccount = req.headers.authorization === 'Bearer other';
     res.setHeader('Content-Type', 'application/json');
     res.end(
       JSON.stringify({
         data:
           req.url === '/api/v1/auth/me'
-            ? { id: 'designer', displayName: '设计师', role: 'PERSONAL_USER' }
+            ? { id: otherAccount ? 'other-user' : 'designer', displayName: '设计师', role: 'PERSONAL_USER' }
             : { id: 'test-hold' },
       }),
     );
@@ -164,6 +165,21 @@ test('workflow renders bird and rooms once with no review or repair calls', asyn
   assert.ok(fixture.visionCalls.slice(1).every((call) => call.prompt.includes('取景工单')));
   assert.ok(fixture.visionCalls.every((call) => !/apertures|leafGeometry|返修/.test(call.prompt)));
 
+  const listedResponse = await fetch(`${base}/`, { headers: { authorization: 'Bearer test' } });
+  assert.equal(listedResponse.status, 200);
+  const listed = await listedResponse.json();
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].id, id);
+  assert.equal(listed[0].style, '现代');
+  assert.equal(listed[0].phase, 'done');
+  assert.equal(listed[0].approved, true);
+  assert.equal(listed[0].totalRooms, 2);
+  assert.equal(listed[0].completedRooms, 2);
+  assert.equal(listed[0].cover, `/api/designer-plans/${id}/image/${done.candidates[0].image}`);
+  assert.ok(!Number.isNaN(Date.parse(listed[0].updatedAt)));
+  const otherList = await (await fetch(`${base}/`, { headers: { authorization: 'Bearer other' } })).json();
+  assert.deepEqual(otherList, []);
+
   const old = done.candidates[1].image;
   const edit = { revision, image: old, replacement, instruction: '只修改茶台' };
   assert.equal((await post(`/${id}/adopt-edit`, edit)).status, 202);
@@ -186,7 +202,7 @@ test('workflow renders bird and rooms once with no review or repair calls', asyn
 test('a failed render or an interrupted run resumes without duplicating images and charges', async (t) => {
   const fixture = planFixture(t, 'retry');
   const source = await fixture.png('white');
-  const { id, root, post, state, waitFor, waitState } = await startPlan(t, fixture, source);
+  const { id, root, base, post, state, waitFor, waitState } = await startPlan(t, fixture, source);
   const confirm = await waitFor('confirm');
   const { revision } = confirm;
   assert.equal((await post(`/${id}/confirm`, { revision, answers: {}, roomNames: {} })).status, 202);
@@ -195,6 +211,11 @@ test('a failed render or an interrupted run resumes without duplicating images a
   assert.match(blocked.message, /模型响应超时/);
   assert.equal(blocked.candidates.length, 0);
   assert.equal(fixture.renders.length, 0);
+  const blockedList = await (await fetch(`${base}/`, { headers: { authorization: 'Bearer test' } })).json();
+  assert.equal(blockedList.length, 1);
+  assert.equal(blockedList[0].phase, 'blocked');
+  assert.equal(blockedList[0].retryPhase, 'bird');
+  assert.equal(blockedList[0].completedRooms, 0);
   assert.equal((await post(`/${id}/retry`, { revision })).status, 202);
   const done = await waitFor('done');
   assert.deepEqual(done.candidates.map((c) => c.subject), ['全屋鸟瞰', '客厅', '主卧']);

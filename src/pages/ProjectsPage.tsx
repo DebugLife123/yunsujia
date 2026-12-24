@@ -2,7 +2,8 @@ import ProjectImage from '../components/ProjectImage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../stores/appStore';
-import { hasPersistentWorkspaceSession, listActiveGenerationTasks, workspaceDataAdapter, type RemoteGenerationTask } from '../services/workspaceData';
+import { hasPersistentWorkspaceSession, listActiveGenerationTasks, readGenerationImage, workspaceDataAdapter, type RemoteGenerationTask } from '../services/workspaceData';
+import { listDesignerProjects, type DesignerPlanSummary } from '../services/designerPlans';
 import type { Project } from '../stores/appStore';
 import type { MaterialRecord } from '../services/dataContracts';
 import { wholeHomeStyles, type WholeHomeStyle } from '../features/styleLibrary/wholeHomeStyles';
@@ -74,6 +75,60 @@ function ProjectTile({ project, status, progress, hero, onOpen }: { project: Pro
   </article>;
 }
 
+function designerPlanStatus(plan: DesignerPlanSummary): ProjectStatus {
+  if (['reading', 'bird', 'rooms'].includes(plan.phase)) return 'generating';
+  if (plan.phase === 'done') return 'completed';
+  if (plan.phase === 'confirm') return 'draft';
+  return 'failed';
+}
+
+function designerPlanTitle(plan: DesignerPlanSummary) {
+  return `${plan.style || '全屋'} · 全屋设计方案`;
+}
+
+function DesignerPlanCover({ url, alt }: { url: string; alt: string }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let alive = true;
+    let local = '';
+    void readGenerationImage(url).then((value) => {
+      if (!alive) { if (value.startsWith('blob:')) URL.revokeObjectURL(value); return; }
+      local = value;
+      setSrc(value);
+    }).catch(() => { /* Keep the placeholder when the cover cannot be read. */ });
+    return () => {
+      alive = false;
+      if (local.startsWith('blob:')) URL.revokeObjectURL(local);
+    };
+  }, [url]);
+  return src ? <ProjectImage src={src} alt={alt} /> : <span className="project-tile-placeholder"><Icon name="layers" /></span>;
+}
+
+function DesignerPlanTile({ plan, status, progress, hero }: { plan: DesignerPlanSummary; status: ProjectStatus; progress?: number; hero: boolean }) {
+  const live = status === 'generating';
+  const title = designerPlanTitle(plan);
+  return <article className={`project-tile designer-plan-tile ${hero ? 'is-hero' : ''} ${live ? 'is-live' : ''}`}>
+    <Link className="project-tile-open" to={`/designer-plan?project=${encodeURIComponent(plan.id)}`} aria-label={`进入设计方案 ${title}`}>
+      <span className="project-tile-media">
+        <DesignerPlanCover url={plan.cover} alt={`${title}方案封面`} />
+        {live && <span className="project-tile-live"><i aria-hidden="true" />生成中</span>}
+        {typeof progress === 'number' && <span className="project-tile-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(3, progress))}%` }} /></span>}
+      </span>
+      <span className="project-tile-body">
+        <span className="project-tile-title">{title}</span>
+        <span className="project-tile-meta">{plan.style} · 全屋设计工作台{plan.totalRooms ? ` · ${plan.totalRooms} 个空间` : ''}</span>
+        <span className="project-tile-foot">
+          <span className={`project-tile-status ${status}`}>{statusNames[status]}</span>
+          <span className="project-tile-foot-right">
+            <time>{formatDate(plan.updatedAt)}</time>
+            <span className="project-tile-cta">{live ? '查看进度' : '打开方案'}<Icon name="arrow" /></span>
+          </span>
+        </span>
+      </span>
+    </Link>
+  </article>;
+}
+
 function EmptyProjects() {
   return <div className="projects-empty"><div className="empty-project-mark"><Icon name="layers" /></div><h2>从第一个空间开始</h2><p>还没有项目。上传户型图或现场照片，生成的全屋方案会自动收进这本作品集。</p><Link className="projects-primary-button" to="/workspace"><Icon name="plus" />创建第一个项目</Link></div>;
 }
@@ -89,6 +144,7 @@ export default function ProjectsPage() {
   const [selectedVersionId, setSelectedVersionId] = useState<string>('');
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [activeTasks, setActiveTasks] = useState<RemoteGenerationTask[]>([]);
+  const [designerPlans, setDesignerPlans] = useState<DesignerPlanSummary[]>([]);
 
   const needsMaterials = projects.some(project => project.id === drawerId && project.materialIds.length > 0);
   useEffect(() => {
@@ -121,9 +177,31 @@ export default function ProjectsPage() {
     return () => { cancelled = true; if (timer) window.clearTimeout(timer); };
   }, []);
 
+  useEffect(() => {
+    if (!hasPersistentWorkspaceSession()) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    const poll = async () => {
+      if (!cancelled && !document.hidden) {
+        try {
+          const plans = await listDesignerProjects();
+          if (!cancelled) setDesignerPlans(plans);
+        } catch {
+          // The designer workbench list is an enhancement; keep the last good list on failure.
+        }
+      }
+      if (!cancelled) timer = window.setTimeout(poll, 4000);
+    };
+    void poll();
+    return () => { cancelled = true; if (timer) window.clearTimeout(timer); };
+  }, []);
+
   const liveTaskByProject = useMemo(() => new Map(activeTasks.map((task) => [task.projectId, task])), [activeTasks]);
   const statusById = useMemo(() => new Map(projects.map((project) => [project.id, deriveProjectStatus(project)])), [projects]);
   const totalVersions = useMemo(() => projects.reduce((sum, project) => sum + project.versions.length, 0), [projects]);
+  const activeDesignerPlans = useMemo(() => designerPlans.filter((plan) => designerPlanStatus(plan) === 'generating'), [designerPlans]);
+  const designerStatusById = useMemo(() => new Map(designerPlans.map((plan) => [plan.id, designerPlanStatus(plan)])), [designerPlans]);
+  const designerVersions = useMemo(() => designerPlans.filter((plan) => designerPlanStatus(plan) === 'completed').length, [designerPlans]);
 
   const filteredProjects = useMemo(() => {
     const keyword = query.trim();
@@ -136,6 +214,21 @@ export default function ProjectsPage() {
         || project.spaceType.includes(keyword);
     });
   }, [projects, statusById, filter, query]);
+
+  const filteredDesignerPlans = useMemo(() => {
+    const keyword = query.trim().toLowerCase();
+    return designerPlans.filter((plan) => {
+      const status = designerPlanStatus(plan);
+      if (filter !== 'all' && status !== filter) return false;
+      if (!keyword) return true;
+      return `${designerPlanTitle(plan)} ${plan.style} ${plan.message}`.toLowerCase().includes(keyword);
+    });
+  }, [designerPlans, filter, query]);
+
+  const gridItems = useMemo(() => [
+    ...filteredProjects.map((project) => ({ kind: 'project' as const, id: project.id, updatedAt: project.updatedAt, project })),
+    ...filteredDesignerPlans.map((plan) => ({ kind: 'designer' as const, id: plan.id, updatedAt: plan.updatedAt, plan })),
+  ].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)), [filteredProjects, filteredDesignerPlans]);
 
   const drawerProject = drawerId ? projects.find((project) => project.id === drawerId) ?? null : null;  const selectedVersion = drawerProject?.versions.find((version) => version.id === selectedVersionId) ?? drawerProject?.versions.at(-1);
 
@@ -173,16 +266,16 @@ export default function ProjectsPage() {
       </div>
       <div className="projects-hero-side">
         <div className="projects-hero-stats">
-          <span><strong>{projects.length}</strong><small>项目</small></span>
-          <span><strong>{totalVersions}</strong><small>方案版本</small></span>
-          <span><strong>{activeTasks.length}</strong><small>进行中</small></span>
+          <span><strong>{projects.length + designerPlans.length}</strong><small>项目</small></span>
+          <span><strong>{totalVersions + designerVersions}</strong><small>方案版本</small></span>
+          <span><strong>{activeTasks.length + activeDesignerPlans.length}</strong><small>进行中</small></span>
         </div>
         <Link className="projects-primary-button" to="/workspace"><Icon name="plus" />新建项目</Link>
       </div>
     </header>
 
-    {activeTasks.length > 0 && <section className="projects-live" aria-live="polite">
-      <div className="projects-live-head"><span className="projects-live-dot" aria-hidden="true" /><strong>正在生成 {activeTasks.length} 个方案</strong><small>可以离开这个页面，进度会保存在账号里</small></div>
+    {activeTasks.length + activeDesignerPlans.length > 0 && <section className="projects-live" aria-live="polite">
+      <div className="projects-live-head"><span className="projects-live-dot" aria-hidden="true" /><strong>正在生成 {activeTasks.length + activeDesignerPlans.length} 个方案</strong><small>可以离开这个页面，进度会保存在账号里</small></div>
       <div className="projects-live-rows">{activeTasks.map((task) => {
         const project = projects.find((item) => item.id === task.projectId);
         const percent = typeof task.progress === 'number' ? task.progress : Math.round(((task.completedRooms ?? 0) / Math.max(task.totalRooms ?? 1, 1)) * 100);
@@ -194,6 +287,17 @@ export default function ProjectsPage() {
             <div className="projects-live-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${Math.min(100, Math.max(3, percent))}%` }} /></div>
           </div>
           <Link className="detail-button primary" to={`/workspace?projectId=${task.projectId}&taskId=${task.id}`}>进入工作台 <Icon name="arrow" /></Link>
+        </article>;
+      })}{activeDesignerPlans.map((plan) => {
+        const percent = plan.totalRooms > 0 ? Math.round((plan.completedRooms / plan.totalRooms) * 100) : 5;
+        return <article className="projects-live-row" key={'designer:' + plan.id}>
+          <div className="projects-live-thumb"><DesignerPlanCover url={plan.cover} alt="" /></div>
+          <div className="projects-live-copy">
+            <strong>{designerPlanTitle(plan)}</strong>
+            <small>{plan.message}{plan.totalRooms ? ` · ${plan.completedRooms}/${plan.totalRooms} 个空间` : ''}</small>
+            <div className="projects-live-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${Math.min(100, Math.max(3, percent))}%` }} /></div>
+          </div>
+          <Link className="detail-button primary" to={`/designer-plan?project=${encodeURIComponent(plan.id)}`}>进入工作台 <Icon name="arrow" /></Link>
         </article>;
       })}</div>
     </section>}
@@ -211,19 +315,29 @@ export default function ProjectsPage() {
       ? <div className="projects-empty" role="status"><h2>正在加载项目</h2><p>请稍候。</p></div>
       : projectsStatus === 'error'
         ? <div className="projects-empty" role="alert"><h2>项目暂时无法加载</h2><p>{projectsError}</p><button className="projects-primary-button" onClick={() => void loadProjects()}>重试</button></div>
-        : projects.length === 0
+        : projects.length === 0 && designerPlans.length === 0
           ? <EmptyProjects />
-          : filteredProjects.length === 0
+          : gridItems.length === 0
             ? <div className="projects-empty"><div className="empty-project-mark"><Icon name="layers" /></div><h2>没有匹配的项目</h2><p>换一个筛选条件或清空搜索词试试。</p><button className="projects-primary-button" onClick={() => { setFilter('all'); setQuery(''); }}>清除筛选</button></div>
             : <div className="projects-grid">
-              {filteredProjects.map((project, index) => <ProjectTile
-                key={project.id}
-                project={project}
-                status={statusById.get(project.id) ?? 'draft'}
-                progress={liveTaskByProject.get(project.id)?.progress}
-                hero={index === 0 && filter === 'all' && !query.trim()}
-                onOpen={() => openProject(project)}
-              />)}
+              {gridItems.map((item, index) => item.kind === 'project'
+                ? <ProjectTile
+                  key={'project:' + item.project.id}
+                  project={item.project}
+                  status={statusById.get(item.project.id) ?? 'draft'}
+                  progress={liveTaskByProject.get(item.project.id)?.progress}
+                  hero={index === 0 && filter === 'all' && !query.trim()}
+                  onOpen={() => openProject(item.project)}
+                />
+                : <DesignerPlanTile
+                  key={'designer:' + item.plan.id}
+                  plan={item.plan}
+                  status={designerStatusById.get(item.plan.id) ?? 'draft'}
+                  progress={designerStatusById.get(item.plan.id) === 'generating'
+                    ? (item.plan.totalRooms > 0 ? Math.round((item.plan.completedRooms / item.plan.totalRooms) * 100) : 5)
+                    : undefined}
+                  hero={index === 0 && filter === 'all' && !query.trim()}
+                />)}
             </div>}
 
     {drawerProject && <div className="project-drawer-backdrop" role="presentation" onClick={closeDrawer}>

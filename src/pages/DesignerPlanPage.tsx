@@ -3,6 +3,7 @@ import {
   createDesignerProject,
   rememberedDesignerProject,
   forgetDesignerProject,
+  rememberDesignerProject,
 } from '../services/designerPlans';
 import { useEffect, useRef, useState } from 'react';
 import { templates } from '../features/styleLibrary/inspirationTemplates';
@@ -43,6 +44,9 @@ export default function DesignerPlanPage() {
     }
   }
   const style = styles.find((s) => s.id === styleId)!;
+  useEffect(() => {
+    if (liveId) rememberDesignerProject(liveId);
+  }, [liveId]);
   useEffect(
     () => () => {
       if (url) URL.revokeObjectURL(url);

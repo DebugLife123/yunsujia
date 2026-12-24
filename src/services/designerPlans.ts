@@ -1,8 +1,31 @@
 import { readAuthSession, sessionAuthorizationHeaders } from './authSession';
 import { readImage } from './inspirationPlan';
+import type { DesignerProject } from '../types/designerPlan';
 
 export const endpoint = '/api/designer-plans';
 const sessionKey = () => `designer-plan:${readAuthSession()?.user.id || ''}`;
+
+export type DesignerPlanSummary = {
+  id: string;
+  style: string;
+  phase: DesignerProject['phase'];
+  retryPhase?: DesignerProject['retryPhase'];
+  message: string;
+  approved: boolean;
+  totalRooms: number;
+  completedRooms: number;
+  cover: string;
+  updatedAt: string;
+};
+
+export async function listDesignerProjects(): Promise<DesignerPlanSummary[]> {
+  const data = await request('');
+  return Array.isArray(data) ? (data as DesignerPlanSummary[]) : [];
+}
+
+export function rememberDesignerProject(id: string) {
+  sessionStorage.setItem(sessionKey(), id);
+}
 export async function request(path: string, data?: unknown, signal?: AbortSignal) {
   const r = await fetch(endpoint + path, {
     signal,

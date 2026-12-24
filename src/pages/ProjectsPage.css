@@ -243,3 +243,6 @@
   .projects-live-row { grid-template-columns: 44px minmax(0, 1fr); }
   .projects-live-row .detail-button { grid-column: 2; justify-self: start; }
 }
+.designer-plan-tile .project-tile-open { text-decoration: none; cursor: pointer; }
+.designer-plan-tile .project-tile-open:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.designer-plan-tile .project-tile-media .project-tile-placeholder { min-height: 100%; }

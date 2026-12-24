@@ -2,7 +2,8 @@ import { inwardEntryReference } from './designerEntryDetail.ts';
 import { finalOutputs, birdName, type OutputEdit } from './designerOutputs.ts';
 import { cropReference, parseShot, roomPrompt, shotPrompt } from './designerRoomShot.ts';
 import { randomUUID, createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, readdir, stat } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -353,6 +354,59 @@ export function designerPlanApi(
       if (!u) return send(401, { error: '请用个人账号登录。' });
       const parts = (req.url || '').split('?')[0].split('/').filter(Boolean);
       const [id, action, name] = parts;
+      if (req.method === 'GET' && !id) {
+        const ownerDir = join(root, hash(u.userId));
+        let entries: Dirent[] = [];
+        try {
+          entries = await readdir(ownerDir, { withFileTypes: true });
+        } catch {
+          entries = [];
+        }
+        const plans: {
+          id: string;
+          style: string;
+          phase: string;
+          retryPhase?: string;
+          message: string;
+          approved: boolean;
+          totalRooms: number;
+          completedRooms: number;
+          cover: string;
+          updatedAt: string;
+        }[] = [];
+        for (const entry of entries) {
+          if (!entry.isDirectory() || !uid.test(entry.name)) continue;
+          try {
+            const path = join(ownerDir, entry.name, 'project.json');
+            const p = restoreProject(JSON.parse(await readFile(path, 'utf8')));
+            if (p.id !== entry.name) continue;
+            if (!active.has(p.id)) interrupted(p);
+            const finals = finalOutputs(p, p.outputEdits);
+            const roomNames = p.sheet ? designerRoomNames(p.sheet.rooms) : [];
+            const completedRooms = finals.filter(
+              (c) => c.subject !== birdName && roomNames.includes(c.subject),
+            ).length;
+            const cover = finals.find((c) => c.subject === birdName)?.image ?? finals[0]?.image ?? 'source';
+            const info = await stat(path);
+            plans.push({
+              id: p.id,
+              style: p.style,
+              phase: p.phase,
+              retryPhase: p.retryPhase,
+              message: p.message,
+              approved: Boolean(p.approved),
+              totalRooms: roomNames.length,
+              completedRooms,
+              cover: `/api/designer-plans/${p.id}/image/${encodeURIComponent(cover)}`,
+              updatedAt: info.mtime.toISOString(),
+            });
+          } catch {
+            // Ignore directories that do not contain a readable design plan.
+          }
+        }
+        plans.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+        return send(200, plans);
+      }
       if (req.method === 'POST' && !id) {
         const b = await body(req);
         const src = text(b.source, 34 * 1024 * 1024);
