@@ -2,7 +2,7 @@ import { inwardEntryReference } from './designerEntryDetail.ts';
 import { finalOutputs, birdName, type OutputEdit } from './designerOutputs.ts';
 import { cropReference, parseShot, roomPrompt, shotPrompt } from './designerRoomShot.ts';
 import { randomUUID, createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile, rename, readdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, readdir, stat, rm } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
@@ -447,6 +447,13 @@ export function designerPlanApi(
         throw err('项目不存在。', 404);
       }
       if (!activeAtReadStart && !active.has(id)) interrupted(p);
+      if (req.method === 'DELETE' && !action) {
+        if (active.has(id)) throw err('方案正在生成中，请等待完成后再删除。', 409);
+        await rm(join(root, hash(u.userId), id), { recursive: true, force: true });
+        res.writeHead(204, { 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
       if (req.method === 'GET' && !action) {
         const {
           owner: _owner,

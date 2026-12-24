@@ -27,7 +27,7 @@ interface AppState {
   loadProjects: () => Promise<void>;
   storageWarning: string;
   saveProject: (p: Project) => void;
-  removeProject: (id: string) => void;
+  removeProject: (id: string) => Promise<void>;
   toggleProjectMaterial: (projectId: string, materialId: string) => void;
   selectedStyle: DesignStyle;
   setSelectedStyle: (s: DesignStyle) => void;
@@ -89,15 +89,24 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (!persisted) set({ storageWarning: '本次内容已暂存于当前页面，但浏览器存储空间不足，刷新后可能无法恢复。' });
     }).catch((error: unknown) => set({ storageWarning: error instanceof Error ? `项目保存失败：${error.message}` : '项目变更未能保存，请稍后重试。' }));
   },
-  removeProject: (id) => {
-    const nextProjects = get().projects.filter((item) => item.id !== id);
-    set({ projects: nextProjects, currentProject: get().currentProject?.id === id ? null : get().currentProject, storageWarning: '' });
-    const persist = workspaceDataAdapter.deleteProject
-      ? workspaceDataAdapter.deleteProject(id).then(() => true)
-      : workspaceDataAdapter.saveProjects(nextProjects);
-    void persist.then((persisted) => {
-      if (!persisted) set({ storageWarning: '项目已从当前页面移除，但浏览器存储空间不足，刷新后可能恢复。' });
-    }).catch((error: unknown) => set({ storageWarning: error instanceof Error ? `项目删除失败：${error.message}` : '项目变更未能保存，请稍后重试。' }));
+  removeProject: async (id) => {
+    const previousProjects = get().projects;
+    const previousCurrent = get().currentProject;
+    const removed = previousProjects.find((item) => item.id === id);
+    if (!removed) return;
+    const nextProjects = previousProjects.filter((item) => item.id !== id);
+    set({ projects: nextProjects, currentProject: previousCurrent?.id === id ? null : previousCurrent, storageWarning: '' });
+    try {
+      if (workspaceDataAdapter.deleteProject) {
+        await workspaceDataAdapter.deleteProject(id);
+      } else {
+        const persisted = await workspaceDataAdapter.saveProjects(nextProjects);
+        if (!persisted) throw new Error('浏览器存储空间不足，项目未能永久删除。');
+      }
+    } catch (error) {
+      set({ projects: previousProjects, currentProject: previousCurrent, storageWarning: error instanceof Error ? `项目删除失败：${error.message}` : '项目删除失败，请稍后重试。' });
+      throw error;
+    }
   },
   toggleProjectMaterial: (projectId, materialId) => {
     const projects = get().projects;

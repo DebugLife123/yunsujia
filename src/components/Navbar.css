@@ -75,8 +75,8 @@
 .jyz-header .dropdown-heading { margin: 0 0 8px; padding: 0 8px; color: #81909b; font-size: 11px; letter-spacing: 2px; }
 .jyz-header .dropdown-link { display: flex; align-items: center; gap: 12px; padding: 12px 8px; color: #17212b; border-radius: 6px; }
 .jyz-header .dropdown-link:hover, .jyz-header .dropdown-link.is-active { background: #eef5fa; }
-.jyz-header .dropdown-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: #168be8; background: #eaf4fc; border-radius: 6px; }
-.jyz-header .dropdown-icon svg { width: 19px; height: 19px; }
+.jyz-header .dropdown-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; background: #f1f6fb; border-radius: 10px; }
+.jyz-header .dropdown-icon img { display: block; width: 28px; height: 28px; object-fit: contain; }
 .jyz-header .dropdown-link strong, .jyz-header .dropdown-link small { display: block; }
 .jyz-header .dropdown-link strong { font-size: 14px; font-weight: 600; }
 .jyz-header .dropdown-link small { margin-top: 5px; color: #778590; font-size: 11px; }

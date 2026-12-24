@@ -1,23 +1,23 @@
 import BrandMark from './BrandMark';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronDown, Menu, X, LogOut, UserRound, Layers, WandSparkles, FolderOpen, LayoutDashboard, Image, Calculator, Building2, Crown } from 'lucide-react';
+import { Bell, ChevronDown, Menu, X, LogOut, UserRound, FolderOpen, LayoutDashboard, Crown } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import { loadUserProfile } from '../services/userProfile';
 import { toggleReferenceTheme, useReferenceTheme } from '../services/referenceTheme';
 import './Navbar.css';
 import './ReferenceTheme.css';
 
-type NavItem = { path: string; label: string; detail?: string; hot?: boolean; icon?: ReactNode };
+type NavItem = { path: string; label: string; detail?: string; hot?: boolean; icon?: string };
 const creationItems: NavItem[] = [
-  { path: '/designer-plan', label: '设计方案工作台', hot: true, detail: '核清设计布局，再逐房出图', icon: <Layers /> },
-  { path: '/canvas', label: '画布', detail: '自由编排你的空间创意', icon: <Layers /> },
-  { path: '/ai-studio', label: 'AI对话创作台', detail: '用对话创作你的空间方案', icon: <WandSparkles /> },
+  { path: '/designer-plan', label: '设计方案工作台', hot: true, detail: '核清设计布局，再逐房出图', icon: '/reference-design/nav-icons/designer-plan.png' },
+  { path: '/canvas', label: '画布', detail: '自由编排你的空间创意', icon: '/reference-design/nav-icons/canvas.png' },
+  { path: '/ai-studio', label: 'AI对话创作台', detail: '用对话创作你的空间方案', icon: '/reference-design/nav-icons/ai-studio.png' },
 ];
 const resourceItems: NavItem[] = [
-  { path: '/materials', label: '材料库', detail: '发现适合你的装修材料', icon: <Image /> },
-  { path: '/cases', label: '认证企业案例', detail: '查看企业介绍、服务和业务联系方式', icon: <Building2 /> },
-  { path: '/budget', label: '预算试算', detail: '让每一份预算心中有数', icon: <Calculator /> },
+  { path: '/materials', label: '材料库', detail: '发现适合你的装修材料', icon: '/reference-design/nav-icons/materials.png' },
+  { path: '/cases', label: '认证企业案例', detail: '查看企业介绍、服务和业务联系方式', icon: '/reference-design/nav-icons/cases.png' },
+  { path: '/budget', label: '预算试算', detail: '让每一份预算心中有数', icon: '/reference-design/nav-icons/budget.png' },
 ];
 const businessItems: NavItem[] = [
   { path: '/business?tab=overview', label: '企业概览' },
@@ -124,7 +124,7 @@ export default function Navbar() {
     </button>
     <div className="nav-dropdown" id={`jyz-panel-${id}`} aria-labelledby={`jyz-trigger-${id}`} hidden={openMenu !== id}>
       <p className="dropdown-heading">{label}</p>
-      {items.map((item) => <Link key={item.path} to={item.path} className={`dropdown-link${isActive(item.path) ? ' is-active' : ''}`} onClick={closeMenus} aria-current={isActive(item.path) ? 'page' : undefined}><span className="dropdown-icon">{item.icon}</span><span><strong>{item.label}{item.hot && <span className="nav-hot">HOT</span>}</strong><small>{item.detail}</small></span><span className="dropdown-arrow" aria-hidden="true">↗</span></Link>)}
+      {items.map((item) => <Link key={item.path} to={item.path} className={`dropdown-link${isActive(item.path) ? ' is-active' : ''}`} onClick={closeMenus} aria-current={isActive(item.path) ? 'page' : undefined}><span className="dropdown-icon">{item.icon && <img src={item.icon} alt="" draggable={false} />}</span><span><strong>{item.label}{item.hot && <span className="nav-hot">HOT</span>}</strong><small>{item.detail}</small></span><span className="dropdown-arrow" aria-hidden="true">↗</span></Link>)}
     </div>
   </div>;
 

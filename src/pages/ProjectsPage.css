@@ -72,7 +72,11 @@
 .project-tile-placeholder svg { width: 34px; height: 34px; }
 .project-tile-live { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; color: #4d3f97; background: rgba(255, 255, 255, .93); border-radius: 999px; font-size: 10px; font-weight: 750; letter-spacing: .04em; }
 .project-tile-live i { width: 6px; height: 6px; background: var(--color-primary); border-radius: 50%; animation: projects-live-pulse 1.6s ease-in-out infinite; }
-.project-tile-version { position: absolute; top: 12px; right: 12px; padding: 4px 8px; color: #fff; background: rgba(37, 32, 49, .62); border-radius: 6px; font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.project-tile-version { position: absolute; top: 12px; right: 50px; padding: 4px 8px; color: #fff; background: rgba(37, 32, 49, .62); border-radius: 6px; font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.project-tile-delete { position: absolute; z-index: 3; top: 10px; right: 10px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; color: #8d5a66; background: rgba(255, 255, 255, .94); border: 1px solid rgba(214, 196, 202, .85); border-radius: 8px; box-shadow: 0 2px 8px rgba(40, 25, 45, .12); cursor: pointer; transition: color 160ms ease, background 160ms ease, border-color 160ms ease; }
+.project-tile-delete:hover:not(:disabled) { color: #b23a48; background: #fff4f5; border-color: #e7b8bf; }
+.project-tile-delete:disabled { opacity: .45; cursor: not-allowed; }
+.project-tile-delete svg { width: 15px; height: 15px; }
 .project-tile-track { position: absolute; inset: auto 0 0 0; height: 3px; background: rgba(255, 255, 255, .55); }
 .project-tile-track i { display: block; height: 100%; background: var(--color-primary); transition: width 600ms ease; }
 .project-tile-body { display: grid; flex: 1; gap: 5px; padding: 16px 18px 18px; }
@@ -201,7 +205,9 @@
 .dialog-kicker { color: var(--color-error); font-size: 10px; font-weight: 800; letter-spacing: .15em; }
 .project-dialog h2 { margin-top: 9px; font-family: var(--font-display); font-size: 22px; }
 .project-dialog p { margin-top: 9px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
+.dialog-error { margin-top: 12px; padding: 10px 12px; color: #a94f52; background: #fff1f1; border: 1px solid #f0d6d6; border-radius: 7px; font-size: 12px; line-height: 1.5; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.dialog-actions .detail-button:disabled, .dialog-close:disabled { opacity: .55; cursor: not-allowed; }
 
 /* ── Responsive ─────────────────────────────────────────────────────── */
 @media (max-width: 1000px) {

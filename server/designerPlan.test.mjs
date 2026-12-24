@@ -197,6 +197,14 @@ test('workflow renders bird and rooms once with no review or repair calls', asyn
     headers: { authorization: 'Bearer test' },
   });
   assert.equal(Buffer.from(await replaced.arrayBuffer()).toString('base64'), replacement.split(',')[1]);
+
+  const otherDelete = await fetch(`${base}/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer other' } });
+  assert.equal(otherDelete.status, 404);
+  assert.equal((await (await fetch(`${base}/`, { headers: { authorization: 'Bearer test' } })).json()).length, 1);
+  const deleted = await fetch(`${base}/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer test' } });
+  assert.equal(deleted.status, 204);
+  assert.equal((await fetch(`${base}/${id}`, { headers: { authorization: 'Bearer test' } })).status, 404);
+  assert.deepEqual(await (await fetch(`${base}/`, { headers: { authorization: 'Bearer test' } })).json(), []);
 });
 
 test('a failed render or an interrupted run resumes without duplicating images and charges', async (t) => {

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../stores/appStore';
 import { hasPersistentWorkspaceSession, listActiveGenerationTasks, readGenerationImage, workspaceDataAdapter, type RemoteGenerationTask } from '../services/workspaceData';
-import { listDesignerProjects, type DesignerPlanSummary } from '../services/designerPlans';
+import { deleteDesignerProject, forgetDesignerProject, listDesignerProjects, rememberedDesignerProject, type DesignerPlanSummary } from '../services/designerPlans';
 import type { Project } from '../stores/appStore';
 import type { MaterialRecord } from '../services/dataContracts';
 import { wholeHomeStyles, type WholeHomeStyle } from '../features/styleLibrary/wholeHomeStyles';
@@ -49,10 +49,11 @@ function Icon({ name }: { name: 'arrow' | 'plus' | 'trash' | 'layers' | 'clock' 
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
 
-function ProjectTile({ project, status, progress, hero, onOpen }: { project: Project; status: ProjectStatus; progress?: number; hero: boolean; onOpen: () => void }) {
+function ProjectTile({ project, status, progress, hero, onOpen, onDelete }: { project: Project; status: ProjectStatus; progress?: number; hero: boolean; onOpen: () => void; onDelete: () => void }) {
   const cover = project.thumbnail || project.versions.at(-1)?.coverImageUrl;
   const live = status === 'generating';
   return <article className={`project-tile ${hero ? 'is-hero' : ''} ${live ? 'is-live' : ''}`}>
+    <button type="button" className="project-tile-delete" aria-label={`删除项目 ${project.name}`} title="删除项目" onClick={() => onDelete()}><Icon name="trash" /></button>
     <button type="button" className="project-tile-open" onClick={onOpen} aria-label={`查看项目 ${project.name}`}>
       <span className="project-tile-media">
         {cover ? <ProjectImage src={cover} alt={`${project.name}方案封面`} /> : <span className="project-tile-placeholder"><Icon name="layers" /></span>}
@@ -104,10 +105,11 @@ function DesignerPlanCover({ url, alt }: { url: string; alt: string }) {
   return src ? <ProjectImage src={src} alt={alt} /> : <span className="project-tile-placeholder"><Icon name="layers" /></span>;
 }
 
-function DesignerPlanTile({ plan, status, progress, hero }: { plan: DesignerPlanSummary; status: ProjectStatus; progress?: number; hero: boolean }) {
+function DesignerPlanTile({ plan, status, progress, hero, onDelete }: { plan: DesignerPlanSummary; status: ProjectStatus; progress?: number; hero: boolean; onDelete: () => void }) {
   const live = status === 'generating';
   const title = designerPlanTitle(plan);
   return <article className={`project-tile designer-plan-tile ${hero ? 'is-hero' : ''} ${live ? 'is-live' : ''}`}>
+    <button type="button" className="project-tile-delete" aria-label={`删除项目 ${title}`} title={live ? '方案正在生成中，暂不能删除' : '删除项目'} disabled={live} onClick={() => onDelete()}><Icon name="trash" /></button>
     <Link className="project-tile-open" to={`/designer-plan?project=${encodeURIComponent(plan.id)}`} aria-label={`进入设计方案 ${title}`}>
       <span className="project-tile-media">
         <DesignerPlanCover url={plan.cover} alt={`${title}方案封面`} />
@@ -142,7 +144,9 @@ export default function ProjectsPage() {
   const [query, setQuery] = useState('');
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState<string>('');
-  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ kind: 'project'; project: Project } | { kind: 'designer'; plan: DesignerPlanSummary } | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [activeTasks, setActiveTasks] = useState<RemoteGenerationTask[]>([]);
   const [designerPlans, setDesignerPlans] = useState<DesignerPlanSummary[]>([]);
 
@@ -244,15 +248,32 @@ export default function ProjectsPage() {
   useEffect(() => {
     const dialog = deleteDialog.current;
     if (!deleteTarget || !dialog) return;
+    setDeleteError('');
+    setDeleteBusy(false);
     dialog.showModal();
     return () => dialog.close();
   }, [deleteTarget]);
 
-  const confirmDelete = () => {
-    if (!deleteTarget) return;
-    removeProject(deleteTarget.id);
-    if (drawerId === deleteTarget.id) setDrawerId(null);
-    setDeleteTarget(null);
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      if (deleteTarget.kind === 'project') {
+        await removeProject(deleteTarget.project.id);
+        if (drawerId === deleteTarget.project.id) setDrawerId(null);
+      } else {
+        const id = deleteTarget.plan.id;
+        await deleteDesignerProject(id);
+        setDesignerPlans((current) => current.filter((plan) => plan.id !== id));
+        if (rememberedDesignerProject() === id) forgetDesignerProject();
+      }
+      setDeleteTarget(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : '项目删除失败，请稍后重试。');
+    } finally {
+      setDeleteBusy(false);
+    }
   };
 
   const localOnly = !hasPersistentWorkspaceSession();
@@ -328,6 +349,7 @@ export default function ProjectsPage() {
                   progress={liveTaskByProject.get(item.project.id)?.progress}
                   hero={index === 0 && filter === 'all' && !query.trim()}
                   onOpen={() => openProject(item.project)}
+                  onDelete={() => setDeleteTarget({ kind: 'project', project: item.project })}
                 />
                 : <DesignerPlanTile
                   key={'designer:' + item.plan.id}
@@ -337,6 +359,7 @@ export default function ProjectsPage() {
                     ? (item.plan.totalRooms > 0 ? Math.round((item.plan.completedRooms / item.plan.totalRooms) * 100) : 5)
                     : undefined}
                   hero={index === 0 && filter === 'all' && !query.trim()}
+                  onDelete={() => setDeleteTarget({ kind: 'designer', plan: item.plan })}
                 />)}
             </div>}
 
@@ -352,7 +375,7 @@ export default function ProjectsPage() {
         </header>
         <div className="project-drawer-actions">
           <Link className="detail-button primary" to={`/workspace?projectId=${drawerProject.id}${selectedVersion ? `&versionId=${selectedVersion.id}` : ''}`}>继续编辑 <Icon name="arrow" /></Link>
-          <button type="button" className="detail-button danger" onClick={() => setDeleteTarget(drawerProject)}><Icon name="trash" />删除</button>
+          <button type="button" className="detail-button danger" onClick={() => setDeleteTarget({ kind: 'project', project: drawerProject })}><Icon name="trash" />删除</button>
         </div>
 
         <div className="detail-summary">
@@ -414,6 +437,6 @@ export default function ProjectsPage() {
       </aside>
     </div>}
 
-    {deleteTarget && <dialog ref={deleteDialog} className="project-dialog" aria-label="删除项目确认" onCancel={() => setDeleteTarget(null)} onClick={event => { if (event.target === event.currentTarget) { const r = event.currentTarget.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) setDeleteTarget(null); } }}><button className="dialog-close" onClick={() => setDeleteTarget(null)} aria-label="取消删除"><Icon name="close" /></button><span className="dialog-kicker">REMOVE PROJECT</span><h2>删除“{deleteTarget.name}”？</h2><p>项目、方案版本与生成记录会一并删除，且无法恢复。</p><div className="dialog-actions"><button className="detail-button" onClick={() => setDeleteTarget(null)}>取消</button><button className="detail-button danger solid" onClick={confirmDelete}><Icon name="trash" />确认删除</button></div></dialog>}
+    {deleteTarget && <dialog ref={deleteDialog} className="project-dialog" aria-label="删除项目确认" onCancel={(event) => { if (deleteBusy) { event.preventDefault(); return; } setDeleteTarget(null); }} onClick={event => { if (deleteBusy) return; if (event.target === event.currentTarget) { const r = event.currentTarget.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) setDeleteTarget(null); } }}><button className="dialog-close" onClick={() => setDeleteTarget(null)} aria-label="取消删除" disabled={deleteBusy}><Icon name="close" /></button><span className="dialog-kicker">REMOVE PROJECT</span><h2>删除“{deleteTarget.kind === 'project' ? deleteTarget.project.name : designerPlanTitle(deleteTarget.plan)}”？</h2><p>{deleteTarget.kind === 'designer' ? '设计方案、生成图片与记录会一并删除，且无法恢复。' : '项目、方案版本与生成记录会一并删除，且无法恢复。'}</p>{deleteError && <p className="dialog-error" role="alert">{deleteError}</p>}<div className="dialog-actions"><button className="detail-button" onClick={() => setDeleteTarget(null)} disabled={deleteBusy}>取消</button><button className="detail-button danger solid" onClick={() => void confirmDelete()} disabled={deleteBusy}><Icon name="trash" />{deleteBusy ? '正在删除…' : '确认删除'}</button></div></dialog>}
   </div>;
 }

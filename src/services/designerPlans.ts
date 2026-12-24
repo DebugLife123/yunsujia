@@ -39,6 +39,16 @@ export async function request(path: string, data?: unknown, signal?: AbortSignal
   }
   return r.json();
 }
+export async function deleteDesignerProject(id: string) {
+  const r = await fetch(`${endpoint}/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: sessionAuthorizationHeaders(),
+  });
+  if (!r.ok) {
+    const v = await r.json().catch(() => null);
+    throw Object.assign(new Error(v?.error || `删除失败（${r.status}）`), { status: r.status });
+  }
+}
 export async function createDesignerProject(file: File, style: string, styleNote: string) {
   const { data } = await readImage(file);
   const { id } = await request('', { source: data, style, styleNote });
