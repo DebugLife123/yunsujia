@@ -6,9 +6,9 @@ import './LandingPage.css';
 
 const asset = (name: string) => `/reference-design/${name}.webp`;
 const fields = [
-  { label: 'AI 室内设计', title: '让家的想象，清晰可见。', description: '从一张户型图开始，结合喜欢的风格、材质与光线，探索属于你的空间方案。让想法有画面，让沟通更直观。', input: '户型图、空间照片与设计想法', output: '空间效果图与风格方案', use: '新家装修、旧房焕新与方案比选', image: 'hero-interior', thumbs: ['bedroom', 'bathroom'], route: '/designer-plan', action: '从户型图开始' },
-  { label: '无限画布', title: '把灵感铺开，让方案生长。', description: '在一张自由画布里组织参考图片、空间方案与创作内容。并排查看不同方向，让每一次调整都有清晰的上下文。', input: '参考图片、设计素材与创作内容', output: '可编辑的画布与方案组织', use: '灵感整理、视觉探索与设计推敲', image: 'material-board', thumbs: ['hall', 'bedroom'], route: '/canvas', action: '进入无限画布' },
-  { label: '风格灵感', title: '找到心动的生活底色。', description: '浏览风格模板，了解配色、材质与空间表达。将喜欢的设计作为参考，再回到自己的户型中继续创作。', input: '喜欢的风格与生活偏好', output: '风格参考、配色与材质灵感', use: '装修前期、风格探索与参考收集', image: 'bedroom', thumbs: ['bathroom', 'hero-interior'], route: '/inspiration', action: '探索风格灵感' },
+  { label: 'AI 室内设计', title: '让家的想象，清晰可见。', input: '户型图、空间照片与设计想法', output: '空间效果图与风格方案', use: '新家装修、旧房焕新与方案比选', image: 'hero-interior', thumbs: ['bedroom', 'bathroom'], route: '/designer-plan', action: '从户型图开始' },
+  { label: '无限画布', title: '把灵感铺开，让方案生长。', input: '参考图片、设计素材与创作内容', output: '可编辑的画布与方案组织', use: '灵感整理、视觉探索与设计推敲', image: 'material-board', thumbs: ['hall', 'bedroom'], route: '/canvas', action: '进入无限画布' },
+  { label: '风格灵感', title: '找到心动的生活底色。', input: '喜欢的风格与生活偏好', output: '风格参考、配色与材质灵感', use: '装修前期、风格探索与参考收集', image: 'bedroom', thumbs: ['bathroom', 'hero-interior'], route: '/inspiration', action: '探索风格灵感' },
 ];
 const resources = [
   { type: '案例', title: '发现真实空间的设计思路', description: '浏览案例，寻找适合自己的空间表达', image: 'consultation', route: '/cases' },
@@ -192,7 +192,7 @@ function ModelEcosystem() {
           </ul>)}
         </div>
       </div>
-      <div className="ld-model-meta"><span>模型生态展示 · 不代表全部已接入</span><button type="button" aria-pressed={paused} onClick={() => { pausedRef.current = !paused; setPaused(!paused); }}>{paused ? '继续滚动' : '暂停滚动'}</button></div>
+      <div className="ld-model-meta"><button type="button" aria-pressed={paused} onClick={() => { pausedRef.current = !paused; setPaused(!paused); }}>{paused ? '继续滚动' : '暂停滚动'}</button></div>
     </div>
   </section>;
 }
@@ -229,9 +229,7 @@ export default function LandingPage() {
             </svg>
           </h1>
           <p className="ld-hero-description">让每一个家的想象，都有答案。</p>
-          <p className="ld-hero-copy">从户型图到空间方案，从风格灵感到材质预算。<br />让 AI 陪你把理想的家，一步步变成看得见的设计。</p>
           <div className="ld-hero-actions"><Link className="ld-button ld-button-primary" to="/designer-plan">开始 AI 设计 <ArrowRight size={18} /></Link><Link className="ld-button ld-button-glass" to="/inspiration">浏览设计灵感</Link></div>
-          <div className="ld-hero-links"><Link to="/canvas">无限画布 <ArrowRight size={14} /></Link><span /><Link to="/projects">我的项目 <ArrowRight size={14} /></Link></div>
         </div>
         <div className="ld-hero-demo">
           <div className="ld-demo-top"><span><i /> SPACE / DESIGN EXPLORATION</span><span>空间设计示例</span></div>
@@ -249,11 +247,11 @@ export default function LandingPage() {
     <ModelEcosystem />
 
     <section className="ld-section ld-muted" id="landing-workflow" aria-labelledby="ld-fields-title">
-      <div className="ld-shell"><div className="ld-heading"><p className="ld-eyebrow">YOUR DESIGN WORKFLOW</p><h2 id="ld-fields-title">好设计，从一个想法开始</h2><p>把灵感、图纸与创作连接起来，找到适合你的设计起点。</p></div>
+      <div className="ld-shell"><div className="ld-heading"><p className="ld-eyebrow">YOUR DESIGN WORKFLOW</p><h2 id="ld-fields-title">好设计，从一个想法开始</h2></div>
         <div className="ld-tabs" role="tablist" aria-label="设计工作流">{fields.map((item, index) => <button key={item.label} id={`ld-field-tab-${index}`} ref={(node) => { tabsRef.current[index] = node; }} type="button" role="tab" aria-selected={activeField === index} aria-controls="ld-field-panel" tabIndex={activeField === index ? 0 : -1} onClick={() => setActiveField(index)} onKeyDown={(event) => onTabKey(event, index)}>{item.label}</button>)}</div>
         <div className="ld-field-layout" id="ld-field-panel" role="tabpanel" aria-labelledby={`ld-field-tab-${activeField}`} tabIndex={0}>
           <div className="ld-field-gallery" key={field.image}><img src={asset(field.image)} alt={`${field.label}展示参考`} loading="lazy" decoding="async" /><div className="ld-field-thumbs" aria-hidden="true">{field.thumbs.map((image) => <img key={image} src={asset(image)} alt="" loading="lazy" decoding="async" />)}</div><span className="ld-image-credit">设计表达示例</span></div>
-          <div className="ld-field-copy"><span className="ld-index">0{activeField + 1} / DESIGN POSSIBILITIES</span><h3>{field.title}</h3><p>{field.description}</p><dl className="ld-feature-list"><div><dt>输入</dt><dd>{field.input}</dd></div><div><dt>输出</dt><dd>{field.output}</dd></div><div><dt>适用</dt><dd>{field.use}</dd></div></dl><Link className="ld-button ld-button-primary" to={field.route}>{field.action}<ArrowRight size={17} /></Link></div>
+          <div className="ld-field-copy"><span className="ld-index">0{activeField + 1} / DESIGN POSSIBILITIES</span><h3>{field.title}</h3><dl className="ld-feature-list"><div><dt>输入</dt><dd>{field.input}</dd></div><div><dt>输出</dt><dd>{field.output}</dd></div><div><dt>适用</dt><dd>{field.use}</dd></div></dl><Link className="ld-button ld-button-primary" to={field.route}>{field.action}<ArrowRight size={17} /></Link></div>
         </div>
       </div>
     </section>
@@ -264,7 +262,6 @@ export default function LandingPage() {
 
     <section className="ld-section" aria-labelledby="ld-resources-title"><div className="ld-shell"><div className="ld-heading ld-heading-row"><div><p className="ld-eyebrow">DESIGN RESOURCES</p><h2 id="ld-resources-title">让好想法，更进一步</h2></div><div className="ld-resource-filters" role="group" aria-label="资源分类">{['全部', '案例', '材料', '预算'].map((filter) => <button type="button" aria-pressed={resourceFilter === filter} onClick={() => setResourceFilter(filter)} key={filter}>{filter}</button>)}</div></div><div className="ld-resource-grid">{resources.filter((item) => resourceFilter === '全部' || item.type === resourceFilter).map((item) => <Link className="ld-resource-card" to={item.route} key={item.type}><div className="ld-resource-image"><img src={asset(item.image)} alt={`${item.type}资源展示图`} loading="lazy" decoding="async" /></div><div className="ld-resource-copy"><span>{item.type} / EXPLORE</span><h3>{item.title}</h3><p>{item.description}</p><ArrowRight size={19} /></div></Link>)}</div></div></section>
 
-    <section className="ld-closing"><div className="ld-shell"><Box size={30} strokeWidth={1.2} /><div><p className="ld-eyebrow">DESIGN YOUR NEXT CHAPTER</p><h2>你的理想生活，从这里开始。</h2></div><Link className="ld-button ld-button-primary" to="/designer-plan">开启我的设计 <ArrowRight size={18} /></Link></div></section>
     <footer className="ld-footer ld-shell">
       <div className="ld-footer-top">
         <div className="ld-footer-brand"><strong>云速佳 <span>AI 设计</span></strong><p>让 AI 成为更顺手的空间创作工具。</p></div>
