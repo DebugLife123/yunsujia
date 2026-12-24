@@ -30,6 +30,7 @@ const FAQS = [
   ['会员到期后，我的方案还在吗？', '已生成的效果图和历史方案不会删除。订阅权益和生成额度会按套餐周期变化，页面展示不影响已有项目。'],
   ['积分包和会员可以一起使用吗？', '可以。会员额度与积分包统一进入积分余额，按实际生成任务扣减。'],
   ['支付方式和到账时间？', '支持支付宝在线支付。支付成功后系统会自动确认并到账积分，通常几秒内到账；如遇回调延迟，请稍后刷新页面或联系平台客服。'],
+  ['订阅会自动续费吗？', '当前订阅按所选周期一次性支付，不会自动扣款；到期后如需继续使用，可在订阅页面重新购买。'],
 ];
 
 function ActionNotice({ notice, onClose }: { notice: { tone: 'info' | 'success'; text: string }; onClose: () => void }) {
@@ -196,7 +197,7 @@ export default function SubscriptionPage() {
         <div className="subscription-faq-list">{FAQS.map(([question, answer]) => <details key={question}><summary>{question}<span>+</span></summary><p>{answer}</p></details>)}</div>
       </section>
 
-      <footer className="subscription-footnote"><Sparkles size={15} /><span>积分消耗已接入实际生成任务：预扣 → 成功结算 → 失败返还。订阅与积分包支持支付宝在线支付。</span>{isAuthenticated && <span className="subscription-current-plan">当前方案：{currentPlan.name}</span>}</footer>
+      <footer className="subscription-footnote"><Sparkles size={15} /><span>积分消耗已接入实际生成任务：预扣 → 成功结算 → 失败返还。订阅与积分包支持支付宝在线支付；订阅按周期一次性购买，到期后需手动续费。</span>{isAuthenticated && <span className="subscription-current-plan">当前方案：{currentPlan.name}</span>}</footer>
     </main>
   );
 }
