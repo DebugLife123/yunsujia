@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -45,14 +46,16 @@ class PhoneAuthenticationIntegrationTest {
 
     @Autowired private AuthService auth;
     @Autowired private CaptchaService captcha;
+    @Autowired private SmsVerificationService smsVerification;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
-    void registersAndLogsInWithPhoneAndGraphicalCaptcha() throws Exception {
-        var phone = "+86138" + uniqueDigits();
-        var challenge = captcha.create();
+    void registersAndLogsInWithPhoneAndSmsCode() throws Exception {
+        var rawPhone = "+86138" + uniqueDigits();
+        var phone = SmsVerificationService.normalizePhone(rawPhone);
+        issueSmsCode(phone, "123456");
         var registration = auth.register(new RegisterRequest(null, "Phone-account-2026!", "手机号用户", "PERSONAL", null,
-                "PHONE", phone, challenge.captchaId().toString(), code(challenge.captchaId())), "test", "127.0.0.1");
+                "PHONE", rawPhone, null, null, "123456"), "test", "127.0.0.1");
 
         assertEquals(phone, registration.user().phone());
         assertNull(registration.user().email());
@@ -60,19 +63,35 @@ class PhoneAuthenticationIntegrationTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from personal_credit_ledger where user_id = ? and note = '注册赠送积分'", Integer.class, registration.user().id()));
         var loginChallenge = captchaIdAndCode();
         assertEquals(registration.user().id(), auth.login(new LoginRequest(null, "Phone-account-2026!", "PERSONAL",
-                "PHONE", phone, loginChallenge.id().toString(), loginChallenge.code()), "test", "127.0.0.1").user().id());
+                "PHONE", rawPhone, loginChallenge.id().toString(), loginChallenge.code()), "test", "127.0.0.1").user().id());
         assertEquals(1, jdbc.queryForObject("select count(*) from auth_users where phone = ?", Integer.class, phone));
     }
 
     @Test
     void rejectsDuplicatePhoneBeforeCreatingAnotherAccount() throws Exception {
-        var phone = "+86139" + uniqueDigits();
-        register(phone);
-        var challenge = captcha.create();
+        var rawPhone = "+86139" + uniqueDigits();
+        register(rawPhone);
         var exception = assertThrows(BusinessApiException.class, () -> auth.register(new RegisterRequest(null,
-                "Phone-account-2026!", "重复手机号", "PERSONAL", null, "PHONE", phone,
-                challenge.captchaId().toString(), code(challenge.captchaId())), "test", "127.0.0.1"));
+                "Phone-account-2026!", "重复手机号", "PERSONAL", null, "PHONE", rawPhone,
+                null, null, "123456"), "test", "127.0.0.1"));
         assertEquals("ACCOUNT_EXISTS", exception.code());
+    }
+
+    @Test
+    void registrationRequiresValidSingleUseSmsCode() {
+        var phone = "137" + uniqueDigits();
+        var missing = assertThrows(BusinessApiException.class, () -> auth.register(new RegisterRequest(null,
+                "Phone-account-2026!", "无验证码", "PERSONAL", null, "PHONE", phone, null, null, null), "test", "127.0.0.1"));
+        assertEquals("SMS_CODE_INVALID", missing.code());
+        issueSmsCode(phone, "654321");
+        var wrong = assertThrows(BusinessApiException.class, () -> auth.register(new RegisterRequest(null,
+                "Phone-account-2026!", "错误验证码", "PERSONAL", null, "PHONE", phone, null, null, "000000"), "test", "127.0.0.1"));
+        assertEquals("SMS_CODE_INVALID", wrong.code());
+        var registration = auth.register(new RegisterRequest(null, "Phone-account-2026!", "短信用户", "PERSONAL", null,
+                "PHONE", phone, null, null, "654321"), "test", "127.0.0.1");
+        assertEquals(phone, registration.user().phone());
+        var reused = assertThrows(BusinessApiException.class, () -> smsVerification.verifyRegistrationCode(phone, "654321"));
+        assertEquals("SMS_CODE_INVALID", reused.code());
     }
 
     @Test
@@ -95,10 +114,18 @@ class PhoneAuthenticationIntegrationTest {
         assertEquals("CAPTCHA_INVALID", exhausted.code());
     }
 
-    private void register(String phone) throws Exception {
-        var challenge = captcha.create();
+    private void register(String rawPhone) {
+        var phone = SmsVerificationService.normalizePhone(rawPhone);
+        issueSmsCode(phone, "123456");
         auth.register(new RegisterRequest(null, "Phone-account-2026!", "手机号用户", "PERSONAL", null,
-                "PHONE", phone, challenge.captchaId().toString(), code(challenge.captchaId())), "test", "127.0.0.1");
+                "PHONE", rawPhone, null, null, "123456"), "test", "127.0.0.1");
+    }
+
+    private void issueSmsCode(String phone, String code) {
+        jdbc.update("""
+                insert into auth_sms_codes(id, phone, purpose, code_hash, expires_at)
+                values (?, ?, 'REGISTER', ?, now() + interval '5 minutes')
+                """, UUID.randomUUID(), phone, new BCryptPasswordEncoder().encode(code));
     }
 
     private CaptchaCode captchaIdAndCode() throws Exception {
@@ -118,7 +145,7 @@ class PhoneAuthenticationIntegrationTest {
     }
 
     private static String uniqueDigits() {
-        return String.format("%07d", Math.floorMod(UUID.randomUUID().hashCode(), 10_000_000));
+        return String.format("%08d", Math.floorMod(UUID.randomUUID().hashCode(), 100_000_000));
     }
 
     private record CaptchaCode(UUID id, String code) { }

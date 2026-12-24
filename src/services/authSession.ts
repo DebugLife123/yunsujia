@@ -138,3 +138,7 @@ export async function authRequest<T>(path: string, body?: unknown): Promise<T> {
 
 export interface CaptchaChallenge { captchaId: string; image: string; expiresInSeconds: number }
 export function loadCaptcha() { return apiRequest<CaptchaChallenge>('/api/v1/auth/captcha'); }
+export interface SmsCodeSent { expiresInSeconds: number; resendAfterSeconds: number }
+export function sendSmsCode(phone: string, captchaId: string, captchaCode: string) {
+  return authRequest<SmsCodeSent>('/api/v1/auth/sms-codes', { phone, purpose: 'REGISTER', captchaId, captchaCode });
+}

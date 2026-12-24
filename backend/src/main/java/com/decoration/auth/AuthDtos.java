@@ -19,10 +19,18 @@ public final class AuthDtos {
             String identifierType,
             @Size(max = 32) String phone,
             String captchaId,
-            @Size(max = 12) String captchaCode) {
+            @Size(max = 12) String captchaCode,
+            @Size(max = 12) String smsCode) {
         public RegisterRequest(String email, String password, String displayName, String accountType, String companyName) {
-            this(email, password, displayName, accountType, companyName, null, null, null, null);
+            this(email, password, displayName, accountType, companyName, null, null, null, null, null);
         }
+    }
+
+    public record SmsCodeRequest(
+            @Size(max = 32) String phone,
+            @NotBlank @Size(max = 20) String purpose,
+            String captchaId,
+            @Size(max = 12) String captchaCode) {
     }
 
     public record LoginRequest(

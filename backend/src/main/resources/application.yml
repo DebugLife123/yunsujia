@@ -54,6 +54,13 @@ app:
       seller-id: ${CREDIT_ALIPAY_SELLER_ID:}
       private-key-path: ${CREDIT_ALIPAY_PRIVATE_KEY_PATH:}
       public-key-path: ${CREDIT_ALIPAY_PUBLIC_KEY_PATH:}
+  sms:
+    access-key-id: ${ALIYUN_SMS_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIYUN_SMS_ACCESS_KEY_SECRET:}
+    sign-name: ${ALIYUN_SMS_SIGN_NAME:}
+    template-code: ${ALIYUN_SMS_TEMPLATE_CODE:}
+    code-expire-minutes: ${SMS_CODE_EXPIRE_MINUTES:5}
+    resend-cooldown-seconds: ${SMS_RESEND_COOLDOWN_SECONDS:60}
 
 management:
   endpoints:

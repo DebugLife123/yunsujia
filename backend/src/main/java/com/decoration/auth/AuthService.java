@@ -36,14 +36,17 @@ public class AuthService {
     private final JdbcTemplate jdbc;
     private final PlatformContactService platformContact;
     private final CaptchaService captcha;
+    private final SmsVerificationService smsVerification;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final byte[] jwtSecret;
 
     public AuthService(JdbcTemplate jdbc, PlatformContactService platformContact, CaptchaService captcha,
+                       SmsVerificationService smsVerification,
                        @Value("${app.security.jwt-secret}") String jwtSecret) {
         this.jdbc = jdbc;
         this.platformContact = platformContact;
         this.captcha = captcha;
+        this.smsVerification = smsVerification;
         this.jwtSecret = jwtSecret.getBytes(StandardCharsets.UTF_8);
         if (this.jwtSecret.length < 32) {
             throw new IllegalArgumentException("JWT secret must contain at least 32 bytes");
@@ -58,11 +61,17 @@ public class AuthService {
         var phoneLogin = isPhone(request.identifierType());
         var email = phoneLogin ? null : normalizeEmail(request.email());
         var phone = phoneLogin ? normalizePhone(request.phone()) : null;
-        if (phoneLogin) captcha.verify(request.captchaId(), request.captchaCode());
-        else validateEmail(email);
         var accountType = normalizeAccountType(request.accountType());
-        if (phoneLogin ? existsPhone(phone) : exists(email)) {
-            throw new BusinessApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS", phoneLogin ? "该手机号已注册" : "该邮箱已注册");
+        if (phoneLogin) {
+            if (existsPhone(phone)) {
+                throw new BusinessApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS", "该手机号已注册");
+            }
+            smsVerification.verifyRegistrationCode(phone, request.smsCode());
+        } else {
+            validateEmail(email);
+            if (exists(email)) {
+                throw new BusinessApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS", "该邮箱已注册");
+            }
         }
         var userId = UUID.randomUUID();
         var createdAt = Instant.now();
@@ -267,7 +276,7 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
     }
 
     private boolean existsPhone(String phone) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from auth_users where regexp_replace(phone, '[^0-9+]', '', 'g') = ?)", Boolean.class, phone));
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from auth_users where regexp_replace(phone, '[^0-9+]', '', 'g') in (?, ?))", Boolean.class, phone, "+86" + phone));
     }
 
     private static String normalizeEmail(String email) {
@@ -281,11 +290,7 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
     }
 
     private static String normalizePhone(String rawPhone) {
-        var phone = rawPhone == null ? "" : rawPhone.trim().replaceAll("[\\s()-]", "");
-        if (!phone.matches("\\+?[0-9]{7,15}")) {
-            throw new BusinessApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "手机号格式不正确");
-        }
-        return phone;
+        return SmsVerificationService.normalizePhone(rawPhone);
     }
 
     private static void validateEmail(String email) {

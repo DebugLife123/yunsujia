@@ -1,7 +1,7 @@
 import BrandMark from '../components/BrandMark';
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { authRequest, loadCaptcha, type CaptchaChallenge, type AccountType, type AuthSession } from '../services/authSession';
+import { authRequest, loadCaptcha, sendSmsCode as requestSmsCode, type CaptchaChallenge, type AccountType, type AuthSession } from '../services/authSession';
 import { useAppStore } from '../stores/appStore';
 import { safeLoginDestination } from '../utils/loginDestination';
 import { toggleReferenceTheme, useReferenceTheme } from '../services/referenceTheme';
@@ -23,6 +23,10 @@ export default function LoginPage() {
   const [captcha, setCaptcha] = useState<CaptchaChallenge | null>(null);
   const [captchaCode, setCaptchaCode] = useState('');
   const [captchaLoading, setCaptchaLoading] = useState(false);
+  const [smsCode, setSmsCode] = useState('');
+  const [smsSending, setSmsSending] = useState(false);
+  const [smsCooldown, setSmsCooldown] = useState(0);
+  const [smsNotice, setSmsNotice] = useState('');
   async function refreshCaptcha() {
     setCaptchaLoading(true); setCaptchaCode(''); setCaptcha(null);
     try { setCaptcha(await loadCaptcha()); }
@@ -30,6 +34,14 @@ export default function LoginPage() {
     finally { setCaptchaLoading(false); }
   }
   useEffect(() => { if (identifierType === 'PHONE') void refreshCaptcha(); }, [identifierType]);
+  useEffect(() => {
+    if (smsCooldown <= 0) return;
+    const timer = window.setTimeout(() => setSmsCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [smsCooldown]);
+  useEffect(() => {
+    setSmsCode(''); setSmsNotice(''); setSmsCooldown(0);
+  }, [identifierType, mode]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -37,13 +49,35 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
+  async function sendVerificationCode() {
+    if (smsSending || smsCooldown > 0 || pending) return;
+    setError('');
+    if (!captcha || !captchaCode.trim()) { setError('请先输入图形验证码'); return; }
+    setSmsSending(true);
+    try {
+      const result = await requestSmsCode(phone, captcha.captchaId, captchaCode);
+      setSmsCooldown(result.resendAfterSeconds || 60);
+      setSmsNotice(`验证码已发送，${Math.max(1, Math.round((result.expiresInSeconds || 300) / 60))} 分钟内有效。`);
+      void refreshCaptcha();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '短信验证码发送失败，请稍后重试。');
+      void refreshCaptcha();
+    } finally { setSmsSending(false); }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     if (pending) return;
+    if (mode === 'register' && identifierType === 'PHONE' && !/^\d{6}$/.test(smsCode.trim())) {
+      setError('请输入 6 位短信验证码');
+      return;
+    }
     setPending(true);
     try {
-      const identity = identifierType === 'PHONE' ? { identifierType, phone, captchaId: captcha?.captchaId, captchaCode } : { email: accountType === 'personal' && email.trim() === 'yanshi' ? 'yanshi@example.invalid' : email };
+      const identity = identifierType === 'PHONE'
+        ? (mode === 'register' ? { identifierType, phone, smsCode: smsCode.trim() } : { identifierType, phone, captchaId: captcha?.captchaId, captchaCode })
+        : { email: accountType === 'personal' && email.trim() === 'yanshi' ? 'yanshi@example.invalid' : email };
       const session = mode === 'login'
         ? await authRequest<AuthSession>('/api/v1/auth/login', { ...identity, password, accountType: accountType.toUpperCase() })
         : await authRequest<AuthSession>('/api/v1/auth/register', { ...identity, password, displayName, accountType, companyName: accountType === 'business' ? companyName : undefined });
@@ -93,15 +127,22 @@ export default function LoginPage() {
             <fieldset className="rl-types"><legend>登录方式</legend><label><input type="radio" name="identifierType" checked={identifierType === 'EMAIL'} onChange={() => setIdentifierType('EMAIL')} />邮箱</label><label><input type="radio" name="identifierType" checked={identifierType === 'PHONE'} onChange={() => setIdentifierType('PHONE')} />手机号</label></fieldset>
             {identifierType === 'EMAIL' ? <label className="rl-field">{registering || accountType === 'business' ? '邮箱地址' : '邮箱或演示账号'}<input name="email" type={registering || accountType === 'business' ? 'email' : 'text'} autoCapitalize="none" autoComplete="username" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={320} /></label> : <>
               <label className="rl-field">手机号<input type="tel" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="请输入手机号" required maxLength={32} /></label>
-              <div className="rl-field"><label htmlFor="rl-captcha">图形验证码</label><div className="rl-captcha"><input id="rl-captcha" value={captchaCode} onChange={e=>setCaptchaCode(e.target.value)} autoComplete="off" required maxLength={12} /><button type="button" disabled={captchaLoading} onClick={()=>void refreshCaptcha()} aria-label="刷新图形验证码">{captcha ? <img src={captcha.image} alt="图形验证码" /> : captchaLoading ? '加载中…' : '重新加载'}</button></div></div>
-              {registering && <small>手机号用作登录账号，当前不提供短信验证。</small>}
+              <div className="rl-field"><label htmlFor="rl-captcha">图形验证码</label><div className="rl-captcha"><input id="rl-captcha" value={captchaCode} onChange={e=>setCaptchaCode(e.target.value)} autoComplete="off" required={!registering} maxLength={12} /><button type="button" disabled={captchaLoading} onClick={()=>void refreshCaptcha()} aria-label="刷新图形验证码">{captcha ? <img src={captcha.image} alt="图形验证码" /> : captchaLoading ? '加载中…' : '重新加载'}</button></div></div>
+              {registering && <>
+                <div className="rl-field"><label htmlFor="rl-sms-code">短信验证码</label><div className="rl-sms-code">
+                  <input id="rl-sms-code" name="smsCode" inputMode="numeric" autoComplete="one-time-code" placeholder="6 位短信验证码" value={smsCode} onChange={(e) => setSmsCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required maxLength={6} />
+                  <button type="button" disabled={pending || smsSending || smsCooldown > 0 || !captcha || !captchaCode.trim()} onClick={() => void sendVerificationCode()}>{smsSending ? '发送中…' : smsCooldown > 0 ? `${smsCooldown}s 后重发` : '获取验证码'}</button>
+                </div></div>
+                {smsNotice && <small className="rl-sms-note" role="status">{smsNotice}</small>}
+                <small>手机号将作为登录账号，注册需验证短信验证码。</small>
+              </>}
             </>}
             <div className="rl-field"><label htmlFor="rl-password">密码</label><div className="rl-password">
               <input id="rl-password" name="password" type={visible ? 'text' : 'password'} autoComplete={registering ? 'new-password' : 'current-password'} placeholder={registering ? '至少 8 位字符' : '请输入密码'} minLength={registering ? 8 : undefined} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} required />
               <button type="button" aria-label="显示密码" aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18} /> : <Eye size={18} />}</button>
             </div></div>
             {error && <p id="rl-error" className="rl-error" role="alert">{error}</p>}
-            <button className="rl-submit" type="submit" disabled={pending || (identifierType === 'PHONE' && !captcha)}>{pending ? '正在处理…' : registering ? '创建账号' : '登录'}<ArrowRight size={17} aria-hidden="true" /></button>
+            <button className="rl-submit" type="submit" disabled={pending || (identifierType === 'PHONE' && (registering ? smsCode.trim().length !== 6 : !captcha))}>{pending ? '正在处理…' : registering ? '创建账号' : '登录'}<ArrowRight size={17} aria-hidden="true" /></button>
           </fieldset>
         </form>
         <div className="rl-foot"><Link to="/admin/login">后台管理入口 <span aria-hidden="true">↗</span></Link></div>

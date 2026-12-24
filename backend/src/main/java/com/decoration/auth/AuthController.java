@@ -34,16 +34,28 @@ public class AuthController {
     private final AuthService service;
     private final UserProfileAssetService profileAssets;
     private final CaptchaService captcha;
+    private final SmsVerificationService smsVerification;
 
-    public AuthController(AuthService service, UserProfileAssetService profileAssets, CaptchaService captcha) {
+    public AuthController(AuthService service, UserProfileAssetService profileAssets, CaptchaService captcha,
+                          SmsVerificationService smsVerification) {
         this.service = service;
         this.profileAssets = profileAssets;
         this.captcha = captcha;
+        this.smsVerification = smsVerification;
     }
 
     @GetMapping("/captcha")
     public ApiResponse<CaptchaService.CaptchaResponse> captcha() {
         return ApiResponse.success(captcha.create());
+    }
+
+    @PostMapping("/sms-codes")
+    public ApiResponse<SmsVerificationService.SmsCodeSent> sendSmsCode(@Valid @RequestBody AuthDtos.SmsCodeRequest request,
+                                                                       HttpServletRequest httpRequest) {
+        var forwarded = httpRequest.getHeader("X-Forwarded-For");
+        var ip = forwarded == null || forwarded.isBlank() ? httpRequest.getRemoteAddr() : forwarded.split(",")[0].trim();
+        return ApiResponse.success(smsVerification.sendRegistrationCode(request.phone(), request.purpose(),
+                request.captchaId(), request.captchaCode(), ip));
     }
 
     @PostMapping("/register")

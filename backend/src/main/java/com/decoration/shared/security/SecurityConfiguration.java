@@ -50,7 +50,7 @@ public class SecurityConfiguration {
                                 "/api/v1/credits/payment-notify/alipay/{revision:[0-9]+}").permitAll()
                         .requestMatchers("/internal/wallet/**").permitAll() // authenticated by GatewayWalletController
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/auth/demo/login").permitAll()
-                        .requestMatchers("/api/v1/health", "/api/v1/auth/captcha", "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/admin/login", "/api/v1/platform-contact", "/api/v1/styles/recommendations", "/api/v1/styles/generation-prompts", "/api/v1/styles/catalog", "/api/v1/budgets/style-references", "/api/v1/inspiration/submissions/public", "/api/v1/inspiration/submissions/*/images/*", "/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers("/api/v1/health", "/api/v1/auth/captcha", "/api/v1/auth/sms-codes", "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/admin/login", "/api/v1/platform-contact", "/api/v1/styles/recommendations", "/api/v1/styles/generation-prompts", "/api/v1/styles/catalog", "/api/v1/budgets/style-references", "/api/v1/inspiration/submissions/public", "/api/v1/inspiration/submissions/*/images/*", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/ai-studio/templates/images/*", "/api/v1/cases", "/api/v1/cases/*/files/*",
                                 "/api/v1/companies", "/api/v1/companies/*", "/api/v1/companies/*/assets/*", "/api/v1/materials",
                                 "/api/v1/business/assets/public/materials/*/images/*").permitAll()

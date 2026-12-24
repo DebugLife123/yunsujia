@@ -1,4 +1,4 @@
-﻿.reference-login { --ink:#17212b; --soft:#52606d; --paper:#fff; --line:#dce3e8; --blue:#168be8; color:var(--ink); background:var(--paper); min-height:100vh; font-family:'PingFang SC','Microsoft YaHei',sans-serif; color-scheme:light; }
+.reference-login { --ink:#17212b; --soft:#52606d; --paper:#fff; --line:#dce3e8; --blue:#168be8; color:var(--ink); background:var(--paper); min-height:100vh; font-family:'PingFang SC','Microsoft YaHei',sans-serif; color-scheme:light; }
 [data-reference-theme='dark'] .reference-login { --ink:#eaf1f5; --soft:#afc0cb; --paper:#101a21; --line:#344650; --blue:#57aff2; color-scheme:dark; }
 .reference-login * { box-sizing:border-box; }
 .reference-login button,.reference-login input { font:inherit; }
@@ -101,3 +101,9 @@
 .rl-captcha input { min-width:0; width:100%; }
 .rl-captcha button { flex-shrink:0; padding:0; border:1px solid #dce3ec; border-radius:8px; overflow:hidden; background:#f3f6fb; min-width:130px; min-height:40px; }
 .rl-captcha img { display:block; width:141px; height:39px; }
+.rl-sms-code { display:flex; gap:10px; align-items:center; }
+.rl-sms-code input { min-width:0; width:100%; }
+.rl-sms-code button { flex-shrink:0; min-width:130px; min-height:50px; padding:0 12px; border:1px solid var(--line); border-radius:5px; background:var(--paper); color:var(--blue); font-size:13px; font-weight:650; cursor:pointer; }
+.rl-sms-code button:hover:not(:disabled) { border-color:var(--blue); }
+.rl-sms-code button:disabled { color:var(--soft); cursor:not-allowed; }
+.rl-sms-note { color:var(--soft); font-size:12px; line-height:1.5; }
