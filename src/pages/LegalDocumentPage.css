@@ -1,0 +1,20 @@
+.legal-document { width: min(920px, calc(100% - 44px)); margin: 42px auto 90px; color: #25313b; }
+.legal-back { display: inline-flex; margin-bottom: 25px; color: #647486; text-decoration: none; font-size: 14px; }
+.legal-document > header { padding: 36px 42px; border: 1px solid #e7e9ec; border-radius: 20px 20px 0 0; background: linear-gradient(135deg, #f6f4f0, #fff); }
+.legal-document > header > span { color: #b18348; font-size: 11px; font-weight: 750; letter-spacing: .16em; }
+.legal-document > header h1 { margin: 12px 0 6px; color: #202934; font-size: clamp(29px, 4vw, 42px); line-height: 1.25; }
+.legal-document > header p { margin: 0; color: #74808a; font-size: 14px; }
+.legal-document-body { padding: 34px 42px 48px; border: 1px solid #e7e9ec; border-top: 0; border-radius: 0 0 20px 20px; background: #fff; box-shadow: 0 18px 45px rgb(35 45 55 / 5%); font-size: 15px; line-height: 1.9; overflow-wrap: anywhere; }
+.legal-document-body h2 { margin: 36px 0 12px; padding-bottom: 9px; border-bottom: 1px solid #eceff1; color: #26333e; font-size: 22px; }
+.legal-document-body h3 { margin: 27px 0 10px; color: #33414d; font-size: 18px; }
+.legal-document-body h4,.legal-document-body h5,.legal-document-body h6 { margin: 22px 0 9px; color: #33414d; font-size: 16px; }
+.legal-document-body p { margin: 0 0 14px; }
+.legal-document-body ul,.legal-document-body ol { margin: 8px 0 18px; padding-left: 25px; }
+.legal-document-body li { margin: 7px 0; padding-left: 3px; }
+.legal-document-body blockquote { margin: 18px 0; padding: 15px 18px; border-left: 3px solid #d4a05d; border-radius: 0 10px 10px 0; background: #f8f7f4; color: #5e6973; }
+.legal-document-body blockquote p { margin: 0 0 4px; }
+.legal-document-body blockquote p:last-child { margin-bottom: 0; }
+.legal-document-body a { color: #9a6c33; text-decoration: underline; text-underline-offset: 3px; }
+.legal-document-body code { padding: 2px 5px; border-radius: 4px; background: #f0f2f4; font-size: .92em; }
+.legal-document-body hr { height: 1px; margin: 28px 0; border: 0; background: #e7e9ec; }
+@media (max-width: 640px) { .legal-document { width: min(100% - 28px, 920px); margin-top: 24px; }.legal-document > header { padding: 27px 22px; }.legal-document-body { padding: 24px 21px 34px; font-size: 14px; }.legal-document-body h2 { font-size: 19px; }.legal-document-body h3 { font-size: 16px; } }

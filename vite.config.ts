@@ -39,13 +39,17 @@ export default defineConfig(() => {
     server: { fs: { allow: [process.cwd(), resolve(process.cwd(), 'packages/canvas')] } },
     plugins: [react(), adminDevicePlugin(loadedEnv.BACKEND_URL || 'http://127.0.0.1:8091'), createAiGatewayPlugin(loadedEnv), createBackendProxyPlugin(loadedEnv.BACKEND_URL || 'http://127.0.0.1:8091'), { name: 'cad-workflow', configureServer(server) { server.middlewares.use('/api/cad', createCadWorkflowMiddleware(cadGatewayConfig)) }, configurePreviewServer(server) { server.middlewares.use('/api/cad', createCadWorkflowMiddleware(cadGatewayConfig)) } }],
     preview: {
-      allowedHosts: ['openai2api.com', 'www.openai2api.com'],
+      allowedHosts: ['openai2api.com', 'www.openai2api.com', 'yunsujiahome.com', 'www.yunsujiahome.com'],
       cors: {
         origin: [
           'http://openai2api.com:4175',
           'https://openai2api.com:4175',
           'http://www.openai2api.com:4175',
           'https://www.openai2api.com:4175',
+          'http://yunsujiahome.com',
+          'https://yunsujiahome.com',
+          'http://www.yunsujiahome.com',
+          'https://www.yunsujiahome.com',
         ],
       },
     },

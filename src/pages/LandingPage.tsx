@@ -265,6 +265,24 @@ export default function LandingPage() {
     <section className="ld-section" aria-labelledby="ld-resources-title"><div className="ld-shell"><div className="ld-heading ld-heading-row"><div><p className="ld-eyebrow">DESIGN RESOURCES</p><h2 id="ld-resources-title">让好想法，更进一步</h2></div><div className="ld-resource-filters" role="group" aria-label="资源分类">{['全部', '案例', '材料', '预算'].map((filter) => <button type="button" aria-pressed={resourceFilter === filter} onClick={() => setResourceFilter(filter)} key={filter}>{filter}</button>)}</div></div><div className="ld-resource-grid">{resources.filter((item) => resourceFilter === '全部' || item.type === resourceFilter).map((item) => <Link className="ld-resource-card" to={item.route} key={item.type}><div className="ld-resource-image"><img src={asset(item.image)} alt={`${item.type}资源展示图`} loading="lazy" decoding="async" /></div><div className="ld-resource-copy"><span>{item.type} / EXPLORE</span><h3>{item.title}</h3><p>{item.description}</p><ArrowRight size={19} /></div></Link>)}</div></div></section>
 
     <section className="ld-closing"><div className="ld-shell"><Box size={30} strokeWidth={1.2} /><div><p className="ld-eyebrow">DESIGN YOUR NEXT CHAPTER</p><h2>你的理想生活，从这里开始。</h2></div><Link className="ld-button ld-button-primary" to="/designer-plan">开启我的设计 <ArrowRight size={18} /></Link></div></section>
-    <footer className="ld-footer ld-shell"><div><strong>云速佳 <span>AI 设计</span></strong><p>让 AI 成为更顺手的空间创作工具。</p></div><nav aria-label="页脚导航"><Link to="/projects">我的项目</Link><Link to="/inspiration">风格灵感</Link><Link to="/materials">材料库</Link><Link to="/budget">装修预算</Link></nav><a href="#landing-top" className="ld-back-top">返回顶部 ↑</a></footer>
+    <footer className="ld-footer ld-shell"><div><strong>云速佳 <span>AI 设计</span></strong><p>让 AI 成为更顺手的空间创作工具。</p></div><nav aria-label="页脚导航"><Link to="/projects">我的项目</Link><Link to="/inspiration">风格灵感</Link><Link to="/materials">材料库</Link><Link to="/budget">装修预算</Link></nav><a href="#landing-top" className="ld-back-top">返回顶部 ↑</a>
+      <nav className="ld-footer-policies" aria-label="法律政策">
+        <Link to="/legal/user-agreement">用户服务协议</Link>
+        <Link to="/legal/privacy-policy">隐私政策</Link>
+        <Link to="/legal/refunds">退款与售后政策</Link>
+      </nav>
+      <section className="ld-footer-contact" aria-label="联系方式">
+        <strong>联系我们</strong>
+        <a href="tel:15273469534">电话：15273469534</a>
+        <a href="mailto:3140244005@qq.com">邮箱：3140244005@qq.com</a>
+        <span>地址：衡阳市蒸湘区光辉街9号安发御温泉度假中心E栋1701-06室</span>
+        <span>客服时间：周一至周六 09:00—23:00；联系客服后1—3个工作日内回复并处理</span>
+      </section>
+      <div className="ld-footer-legal">
+        <span>湖南省易装盟匠信息科技有限公司</span>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">湘ICP备2026061493号-1</a>
+        <a href="https://beian.mps.gov.cn/#/query/webSearch?code=43040802000261" target="_blank" rel="noopener noreferrer">湘公网安备43040802000261号</a>
+      </div>
+    </footer>
   </div>;
 }

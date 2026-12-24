@@ -15,6 +15,7 @@ import Navbar from './components/Navbar';
 import DesignerPlanPage from './pages/DesignerPlanPage';
 import BrandTransition from './components/BrandTransition';
 import LandingPage from './pages/LandingPage';
+import LegalDocumentPage from './pages/LegalDocumentPage';
 import InspirationPage from './pages/InspirationPage';
 import WorkspacePage from './pages/WorkspacePage';
 import ProjectsPage from './pages/ProjectsPage';
@@ -92,7 +93,7 @@ function App() {
   const isAuthenticated = useAppStore((state) => Boolean(state.authSession));
   const loadProjects = useAppStore((state) => state.loadProjects);
   const location = useLocation();
-  const isPublicDisplay = !isAuthenticated && (/^\/(?:inspiration|materials|cases|budget|subscription)?\/?$/.test(location.pathname) || /^\/companies\/[^/]+\/?$/.test(location.pathname));
+  const isPublicDisplay = !isAuthenticated && (/^\/(?:inspiration|materials|cases|budget|subscription)?\/?$/.test(location.pathname) || /^\/companies\/[^/]+\/?$/.test(location.pathname) || /^\/legal\/(?:user-agreement|privacy-policy|refunds)\/?$/.test(location.pathname));
 
   useEffect(() => {
     if (isAuthenticated && role !== 'admin' && role !== 'reseller') void loadProjects();
@@ -136,6 +137,7 @@ function App() {
           <Route path="/budget/details" element={<RoleRoute role="consumer"><BudgetDetailsPage /></RoleRoute>} />
           <Route path="/budget" element={<PublicDisplayRoute><BudgetPage /></PublicDisplayRoute>} />
           <Route path="/subscription" element={<PublicDisplayRoute><SubscriptionPage /></PublicDisplayRoute>} />
+          <Route path="/legal/:document" element={<LegalDocumentPage />} />
           <Route path="/profile" element={<RoleRoute role="consumer"><ProfilePage /></RoleRoute>} />
           <Route path="/business" element={<RoleRoute role="business"><BusinessPage /></RoleRoute>} />
           <Route path="/business/styles" element={<RoleRoute role="business"><BusinessStylesPage /></RoleRoute>} />
