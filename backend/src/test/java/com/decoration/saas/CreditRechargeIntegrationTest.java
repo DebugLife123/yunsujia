@@ -104,16 +104,16 @@ class CreditRechargeIntegrationTest {
     @Test
     void rechargeOrderSnapshotsRateAndCreditsOnlyOnce() {
         jdbc.update("update platform_contact_settings set credit_recharge_rate = 10 where id = 1");
-        var order = rechargeService.create(userId, "recharge:test-order", 300);
-        assertEquals(3000, order.amountCents());
-        assertEquals(order.id(), rechargeService.create(userId, "recharge:test-order", 300).id());
+        var order = rechargeService.create(userId, "recharge:test-order", 199);
+        assertEquals(1990, order.amountCents());
+        assertEquals(order.id(), rechargeService.create(userId, "recharge:test-order", 199).id());
         assertEquals(300, service.summary(userId).account().balance());
 
         jdbc.update("update platform_contact_settings set credit_recharge_rate = 20 where id = 1");
-        assertEquals(3000, rechargeService.forUser(userId).getFirst().amountCents());
+        assertEquals(1990, rechargeService.forUser(userId).getFirst().amountCents());
         rechargeService.confirmPaid(order.id(), "manual-payment-001");
         rechargeService.confirmPaid(order.id(), "manual-payment-001");
-        assertEquals(30300, service.summary(userId).account().balance());
+        assertEquals(20200, service.summary(userId).account().balance());
         assertEquals(2, service.summary(userId).entries().size());
         assertEquals("RECHARGE", service.summary(userId).entries().getFirst().eventType());
         jdbc.update("update platform_contact_settings set credit_recharge_rate = 10 where id = 1");
@@ -124,7 +124,7 @@ class CreditRechargeIntegrationTest {
         var providerKeys = paymentKeys();
         var settings = paymentSettings(providerKeys);
         var gateway = new CreditPaymentGateway(settings, new ObjectMapper(), rechargeService);
-        var order = rechargeService.create(userId, "recharge:alipay", 100);
+        var order = rechargeService.create(userId, "recharge:alipay", 99);
         assertEquals(List.of(CreditRechargeService.PaymentChannel.WECHAT, CreditRechargeService.PaymentChannel.ALIPAY),
                 gateway.availableChannels());
         for (boolean mobile : new boolean[]{false, true}) {
@@ -150,7 +150,7 @@ class CreditRechargeIntegrationTest {
         var signature = signAlipay(form, providerKeys);
         mockMvc.perform(alipayForm(path, form, signature)).andExpect(content().string("success"));
         mockMvc.perform(alipayForm(path, form, signature)).andExpect(content().string("success"));
-        assertEquals(10300, service.summary(userId).account().balance());
+        assertEquals(10200, service.summary(userId).account().balance());
         assertEquals(2, service.summary(userId).entries().size());
         assertEquals("PAID", rechargeService.forUser(userId).getFirst().status());
     }
@@ -160,7 +160,7 @@ class CreditRechargeIntegrationTest {
         var providerKeys = paymentKeys();
         var settings = paymentSettings(providerKeys);
         var gateway = new CreditPaymentGateway(settings, new ObjectMapper(), rechargeService);
-        var order = rechargeService.create(userId, "recharge:wechat", 300);
+        var order = rechargeService.create(userId, "recharge:wechat", 199);
         rechargeService.beginPayment(userId, order.id(), CreditRechargeService.PaymentChannel.WECHAT, 0);
         var mockMvc = MockMvcBuilders.standaloneSetup(new CreditRechargeController(rechargeService, gateway, settings)).build();
         var payload = new ObjectMapper().writeValueAsBytes(Map.of(
@@ -189,7 +189,7 @@ class CreditRechargeIntegrationTest {
         assertEquals(300, service.summary(userId).account().balance());
         mockMvc.perform(request.content(body)).andExpect(status().isNoContent());
         mockMvc.perform(request.content(body)).andExpect(status().isNoContent());
-        assertEquals(30300, service.summary(userId).account().balance());
+        assertEquals(20200, service.summary(userId).account().balance());
         assertEquals(2, service.summary(userId).entries().size());
     }
 
@@ -252,7 +252,7 @@ class CreditRechargeIntegrationTest {
         appMvc.perform(put(path).with(admin).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict());
         appMvc.perform(get(channelsPath).with(personal)).andExpect(jsonPath("$.data[0]").value("ALIPAY"));
 
-        var order = rechargeService.create(userId, "recharge:payment-settings", 100);
+        var order = rechargeService.create(userId, "recharge:payment-settings", 99);
         var checkout = appMvc.perform(post("/api/v1/credits/recharge-orders/" + order.id() + "/pay").with(personal)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"channel\":\"ALIPAY\",\"mobile\":false}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -272,21 +272,21 @@ class CreditRechargeIntegrationTest {
         var signature = signAlipay(form, provider);
         appMvc.perform(alipayForm(CreditPaymentGateway.CALLBACK_PATH + "/alipay/2", form, signature)).andExpect(content().string("failure"));
         appMvc.perform(alipayForm(CreditPaymentGateway.CALLBACK_PATH + "/alipay/1", form, signature)).andExpect(content().string("success"));
-        assertEquals(10300, service.summary(userId).account().balance());
+        assertEquals(10200, service.summary(userId).account().balance());
     }
 
     @Test
     void manualConfirmationRejectsOtherReferencesAndOnlineOrdersAndAudits() {
-        var order = rechargeService.create(userId, "manual-owner-" + UUID.randomUUID(), 100);
+        var order = rechargeService.create(userId, "manual-owner-" + UUID.randomUUID(), 99);
         assertThrows(BusinessApiException.class, () -> rechargeService.cancel(UUID.randomUUID(), order.id()));
         var actor = UUID.randomUUID();
         rechargeService.confirmPaidAudited(actor, order.id(), "manual-review-" + order.id());
         rechargeService.confirmPaidAudited(actor, order.id(), "manual-review-" + order.id());
-        assertEquals(10300, service.summary(userId).account().balance());
+        assertEquals(10200, service.summary(userId).account().balance());
         assertEquals(1, jdbc.queryForObject("select count(*) from personal_credit_ledger where user_id=? and event_type='RECHARGE'", Integer.class, userId));
         assertThrows(BusinessApiException.class, () -> rechargeService.confirmPaid(order.id(), "different-reference"));
         assertEquals(2, jdbc.queryForObject("select count(*) from admin_audit_logs where actor_id=? and action='CREDIT_RECHARGE_CONFIRM'", Integer.class, actor));
-        var online = rechargeService.create(userId, "online-order-" + UUID.randomUUID(), 100);
+        var online = rechargeService.create(userId, "online-order-" + UUID.randomUUID(), 99);
         rechargeService.beginPayment(userId, online.id(), CreditRechargeService.PaymentChannel.ALIPAY, 0);
         assertThrows(BusinessApiException.class, () -> rechargeService.confirmPaid(online.id(), "manual-bypass-ref"));
         assertThrows(BusinessApiException.class, () -> rechargeService.confirmOnlinePayment(online.id(), CreditRechargeService.PaymentChannel.ALIPAY, 0, online.amountCents()+1, "wrong-amount-ref"));

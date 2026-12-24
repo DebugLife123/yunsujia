@@ -8,6 +8,7 @@ export interface Plan {
   priceCents: number;
   period: 'none' | 'month' | 'year';
   creditsPerPeriod: number;
+  bonusCreditsPerPeriod?: number;
   badge?: string;
   highlights: string[];
   entitlements: {

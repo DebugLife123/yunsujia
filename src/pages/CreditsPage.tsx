@@ -15,16 +15,15 @@ const eventLabels: Record<string, string> = {
   RECHARGE: '积分充值',
 };
 const rechargePlans = [
-  { credits: 100 },
-  { credits: 300 },
-  { credits: 1000 },
+  { credits: 99 },
+  { credits: 199 },
 ] as const;
 
 export default function CreditsPage() {
   const [summary, setSummary] = useState<CreditSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedPlan, setSelectedPlan] = useState(1);
+  const [selectedPlan, setSelectedPlan] = useState(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [orders, setOrders] = useState<RechargeOrder[]>([]);
   const [orderBusy, setOrderBusy] = useState(false);

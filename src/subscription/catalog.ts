@@ -18,36 +18,37 @@ export const PLANS: Plan[] = [
     name: '专业版 · 月付',
     tier: 'PRO',
     tagline: '适合连续出方案的设计师与家装顾问。',
-    priceCents: 39900,
+    priceCents: 39800,
     period: 'month',
-    creditsPerPeriod: 70,
+    creditsPerPeriod: 398,
+    bonusCreditsPerPeriod: 50,
     badge: '最超值',
     entitlements: { cad: true, nowatermark: true, hires: true, priority: true, history: true },
     limits: { concurrency: 3, historyDays: 3650 },
-    highlights: ['每月自动到账 70 积分', '去水印 + 2K 高清导出', '解锁 CAD 全屋渲染', '支持 3 个并发生成任务'],
+    highlights: ['每月到账 398 积分 + 赠送 50 积分', '去水印 + 2K 高清导出', '解锁 CAD 全屋渲染', '支持 3 个并发生成任务'],
   },
   {
     id: 'pro_year',
     name: '旗舰年卡',
     tier: 'FLAGSHIP',
     tagline: '一次付一年，覆盖长期装修创作需求。',
-    priceCents: 399900,
+    priceCents: 398000,
     period: 'year',
-    creditsPerPeriod: 840,
+    creditsPerPeriod: 3980,
+    bonusCreditsPerPeriod: 1000,
     badge: '省 2 个月',
     entitlements: { cad: true, nowatermark: true, hires: true, priority: true, history: true },
     limits: { concurrency: 4, historyDays: 3650 },
-    highlights: ['一次性到账 840 积分', '包含专业版全部权益', '支持 4 个并发生成任务', '优先队列，出图更快'],
+    highlights: ['一次性到账 3980 积分 + 赠送 1000 积分', '包含专业版全部权益', '支持 4 个并发生成任务', '优先队列，出图更快'],
   },
 ];
 
-// 定价阶梯（每积分实际单价）：积分包按需零售偏贵，订阅锁定周期更划算。
-// 体验包 ¥9.98/积分 < 标准包 ¥8.14 < 大户型包 ¥6.48 < 月付 ¥5.70 < 年卡 ¥4.76。
+// 定价阶梯（每积分实际单价）：积分包按需零售 ¥1/积分；月付 398 元 / 448 积分（398+50 赠送）≈ ¥0.89/积分；
+// 年卡 3980 元 / 4980 积分（3980+1000 赠送）≈ ¥0.80/积分。
 // 消耗参照：一套 3 室全屋方案约 8~9 积分（户型分析 1 + 封面 1 + 每空间 1）。
 export const CREDIT_PACKS: CreditPack[] = [
-  { id: 'pack_5', name: '体验包', credits: 5, bonus: 0, priceCents: 4990, validMonths: 12, note: '适合试做单间与一次全屋总览。' },
-  { id: 'pack_20', name: '标准包', credits: 20, bonus: 2, priceCents: 17900, validMonths: 12, note: '适合一到两套房的常规出图量。' },
-  { id: 'pack_50', name: '大户型包', credits: 50, bonus: 10, priceCents: 38900, validMonths: 12, note: '适合多套房或反复改稿的创作量。' },
+  { id: 'pack_99', name: '99 积分包', credits: 99, bonus: 0, priceCents: 9900, validMonths: 12, note: '99 元得 99 积分，适合按需补充。' },
+  { id: 'pack_199', name: '199 积分包', credits: 199, bonus: 0, priceCents: 19900, validMonths: 12, note: '199 元得 199 积分，适合连续创作。' },
 ];
 
 export function findPlan(id: PlanId): Plan {

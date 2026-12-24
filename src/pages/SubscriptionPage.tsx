@@ -9,8 +9,13 @@ import './SubscriptionPage.css';
 
 type Cycle = 'month' | 'year';
 
+const totalCredits = (plan: Plan) => plan.creditsPerPeriod + (plan.bonusCreditsPerPeriod ?? 0);
+const creditsLabel = (plan: Plan) => plan.period === 'none'
+  ? `${plan.creditsPerPeriod} 积分（一次性）`
+  : `${totalCredits(plan)} 积分 / ${plan.period === 'year' ? '年' : '月'}${plan.bonusCreditsPerPeriod ? `（含赠送 ${plan.bonusCreditsPerPeriod} 积分）` : ''}`;
+
 const COMPARE_ROWS: { label: string; value: (plan: Plan) => string }[] = [
-  { label: '每期积分', value: (plan) => (plan.period === 'none' ? `${plan.creditsPerPeriod} 积分（一次性）` : `${plan.creditsPerPeriod} 积分 / ${plan.period === 'year' ? '年' : '月'}`) },
+  { label: '每期积分', value: creditsLabel },
   { label: '并发生成任务', value: (plan) => `${plan.limits.concurrency} 个` },
   { label: '方案记录保留', value: (plan) => (plan.limits.historyDays >= 3650 ? '长期保留' : `${plan.limits.historyDays} 天`) },
   { label: '去水印导出', value: (plan) => (plan.entitlements.nowatermark ? '支持' : '不支持') },
@@ -118,7 +123,7 @@ export default function SubscriptionPage() {
                 <p className="subscription-plan-tagline">{plan.tagline}</p>
                 <div className="subscription-price"><strong>{formatPrice(plan.priceCents)}</strong>{plan.period !== 'none' && <span>/ {isYear ? '年' : '月'}</span>}</div>
                 {isYear && <p className="subscription-price-note">折合 {formatPrice(monthlyPrice)} / 月</p>}
-                <div className="subscription-credit-count"><strong>{formatCredits(plan.creditsPerPeriod)}</strong><span>积分{plan.period === 'none' ? ' · 一次性' : ` / ${isYear ? '年' : '月'}`}</span></div>
+                <div className="subscription-credit-count"><strong>{formatCredits(totalCredits(plan))}</strong><span>积分{plan.period === 'none' ? ' · 一次性' : ` / ${isYear ? '年' : '月'}`}{plan.bonusCreditsPerPeriod ? ` · 含赠送 ${plan.bonusCreditsPerPeriod} 积分` : ''}</span></div>
                 <ul className="subscription-highlights">
                   {plan.highlights.map((item) => <li key={item}><Check size={15} aria-hidden="true" />{item}</li>)}
                 </ul>

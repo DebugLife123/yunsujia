@@ -46,7 +46,7 @@ public class CreditRechargeService {
     @Transactional
     public Order create(UUID userId, String key, int credits) {
         if (key == null || key.isBlank() || key.length() > 160) throw invalid("请求标识无效");
-        if (credits != 100 && credits != 300 && credits != 1000) throw invalid("请选择有效的充值档位");
+        if (credits != 99 && credits != 199) throw invalid("请选择有效的充值档位");
         String normalizedKey = key.trim();
         var existing = findByKey(userId, normalizedKey);
         if (existing != null) {
