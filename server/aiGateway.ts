@@ -582,6 +582,23 @@ export function createAiGatewayPlugin(env: Record<string, string>): Plugin {
     reviewTimeoutMs: timeoutValue('AI_REVIEW_TIMEOUT_MS', DEFAULT_REVIEW_TIMEOUT_MS),
     imageTimeoutMs: timeoutValue('AI_IMAGE_TIMEOUT_MS', DEFAULT_IMAGE_TIMEOUT_MS),
   };
+  const reviewDesignerImage = async (prompt: string, images: string[]) => {
+    const content = [{ type: 'text', text: prompt }, ...images.map((url) => ({ type: 'image_url', image_url: { url, detail: 'high' } }))];
+    const requestBody = (jsonMode: boolean) => JSON.stringify({
+      model: config.visionModel,
+      temperature: 0,
+      max_tokens: 1600,
+      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      messages: [{ role: 'user', content }],
+    });
+    const context = { operation: 'designer-plan', stage: 'room-review', model: config.visionModel, maxAttempts: 1 };
+    try {
+      return textFrom(await callApi(config, '/chat/completions', { method: 'POST', body: requestBody(true) }, context));
+    } catch (error) {
+      if (!(error instanceof UpstreamError) || error.status !== 400) throw error;
+      return textFrom(await callApi(config, '/chat/completions', { method: 'POST', body: requestBody(false) }, context));
+    }
+  };
   const designer = designerPlanApi(env, async (prompt, images) => {
     const content = [{type:'text',text:prompt}, ...images.map(url=>({type:'image_url',image_url:{url,detail:'high'}}))];
     let failure: unknown;
@@ -590,7 +607,7 @@ export function createAiGatewayPlugin(env: Record<string, string>): Plugin {
       catch(e){failure=e;if(!(e instanceof UpstreamError && [403,404].includes(e.status))) throw e;}
     }
     throw failure;
-  }, async(prompt,images)=>(await edit(config,images,prompt,{operation:'designer-plan',maxAttempts:1})).imageUrl, (image) => readDesignerSheet(config, image));
+  }, async(prompt,images)=>(await edit(config,images,prompt,{operation:'designer-plan',maxAttempts:1})).imageUrl, (image) => readDesignerSheet(config, image), reviewDesignerImage);
   const jobs = new Map<string, GenerationJob>();
   // Inputs are retained only while a partial job can be retried. Never return them from a status endpoint.
   const retryInputs = new Map<string, GenerateRequest>();

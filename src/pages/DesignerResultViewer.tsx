@@ -3,11 +3,29 @@ import { ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
 import RoomImageEditor from '../components/RoomImageEditor';
 import { generateLocalEdit } from './designerLocalEdit';
 import { useEffect, useState } from 'react';
-import type { DesignerProject } from '../types/designerPlan';
+import type { CandidateReview, DesignerProject } from '../types/designerPlan';
 import { readDesignerImage } from '../services/designerImages';
 
 import { request, endpoint } from '../services/designerPlans';
 import Asset from './DesignerAsset';
+
+function reviewLabel(review: CandidateReview) {
+  const percent = Math.round((Number.isFinite(review.confidence) ? review.confidence : 0) * 100);
+  const issues = review.issues.map((issue) => issue.evidence || issue.location).filter(Boolean).join('；');
+  if (review.skipped) return { tone: 'unknown', title: '自动复核未完成', detail: '已保留初版图，建议对照原图人工核对。' };
+  if (review.repaired) return {
+    tone: 'repaired',
+    title: '已自动复核并返修一次',
+    detail: `初版复核发现严重结构问题（置信度 ${percent}%），已返修一次；返修结果未再次复核。${issues}`,
+  };
+  if (review.status === 'pass') return { tone: 'pass', title: '自动复核通过', detail: `置信度 ${percent}%。` };
+  if (review.status === 'fail') return {
+    tone: 'issue',
+    title: '自动复核有疑点',
+    detail: `置信度 ${percent}%，未达到自动返修条件，建议人工核对。${issues}`,
+  };
+  return { tone: 'unknown', title: '自动复核未确认', detail: `置信度 ${percent}%，建议对照原图人工核对。` };
+}
 
 export default function ResultViewer({
   project,
@@ -117,6 +135,10 @@ export default function ResultViewer({
               下一张 <ChevronRight size={17} />
             </button>
           </div>
+          {current.review && (() => {
+            const review = reviewLabel(current.review);
+            return <p className={`dp-review-status ${review.tone}`} role="status"><strong>{review.title}</strong><span>{review.detail}</span></p>;
+          })()}
           {shot && (
             <details key={'shot:' + current.image}>
               <summary>查看本图机位与取景依据</summary>

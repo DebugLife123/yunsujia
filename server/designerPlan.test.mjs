@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { cropReference, parseShot, roomPrompt } from './designerRoomShot.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readPrompt, sheetFrom, designerPlanApi } from './designerPlan.ts';
+import { readPrompt, sheetFrom, designerReviewFrom, designerPlanApi } from './designerPlan.ts';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
@@ -18,6 +18,16 @@ test('recognition requires positioned evidence, not a room guess', () => {
   assert.throws(() => sheetFrom('{"rooms":[],"questions":[]}'));
 });
 
+test('review parser accepts fenced or prose-wrapped JSON and rejects malformed severity', () => {
+  const parsed = designerReviewFrom('说明文字\n```json\n{"status":"fail","severity":"major","confidence":0.99,"issues":[{"type":"structure","location":"客厅","evidence":"墙体被移除","fix":"恢复墙体"}]}\n```');
+  assert.equal(parsed.status, 'fail');
+  assert.equal(parsed.severity, 'major');
+  assert.equal(parsed.issues[0].fix, '恢复墙体');
+  const prose = designerReviewFrom('下面给出结果：{"status":"pass","severity":"none","confidence":0.95,"issues":[]}。');
+  assert.equal(prose.status, 'pass');
+  assert.throws(() => designerReviewFrom('{"status":"fail","severity":"catastrophic"}'));
+});
+
 async function listen(t, handler) {
   const server = createServer(handler);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -25,9 +35,19 @@ async function listen(t, handler) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-function planFixture(t, mode = 'plain') {
+function planFixture(t, mode = 'plain', reviewMode = 'pass') {
   const renders = [];
   const visionCalls = [];
+  let reviewCalls = 0;
+  const review = async () => {
+    reviewCalls += 1;
+    if (reviewMode === 'error') throw new Error('review unavailable');
+    if (reviewMode === 'major') return JSON.stringify({
+      status: 'fail', severity: 'major', confidence: 0.99,
+      issues: [{ type: 'structure', location: '测试位置', evidence: '测试严重结构问题', fix: '按原始户型修正结构' }],
+    });
+    return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, issues: [] });
+  };
   const shot = {
     cadBox: [0.1, 0.2, 0.8, 0.7],
     birdBox: [0.05, 0.1, 0.75, 0.8],
@@ -68,7 +88,7 @@ function planFixture(t, mode = 'plain') {
     renders.push({ prompt, images });
     return png({ r: 20 * renders.length, g: 50, b: 60 });
   };
-  return { renders, visionCalls, shot, png, vision, render };
+  return { renders, visionCalls, shot, png, vision, render, review, get reviewCalls() { return reviewCalls; } };
 }
 
 async function startPlan(t, fixture, source) {
@@ -93,6 +113,7 @@ async function startPlan(t, fixture, source) {
       fixture.vision,
       fixture.render,
       async (image) => sheetFrom(await fixture.vision(readPrompt, [image])),
+      fixture.review,
     ),
   );
   const post = (path, data) =>
@@ -129,7 +150,7 @@ async function startPlan(t, fixture, source) {
   return { root, base, id, post, state, waitFor, waitUntil, waitState };
 }
 
-test('workflow renders bird and rooms once with no review or repair calls', async (t) => {
+test('workflow renders bird and rooms once with one passing review and no repair calls', async (t) => {
   const fixture = planFixture(t);
   const source = await fixture.png('white');
   const replacement = await fixture.png('red');
@@ -145,11 +166,14 @@ test('workflow renders bird and rooms once with no review or repair calls', asyn
   assert.equal(done.approved, done.candidates[0].image);
   assert.deepEqual(done.candidates.map((c) => c.subject), ['全屋鸟瞰', '客厅', '主卧']);
   for (const candidate of done.candidates) {
-    assert.equal(candidate.status, 'unknown');
-    assert.equal(candidate.note, '已生成（未复核）');
+    assert.equal(candidate.status, 'pass');
+    assert.match(candidate.note, /自动复核通过/);
+    assert.equal(candidate.review?.status, 'pass');
+    assert.equal(candidate.review?.repaired, false);
     assert.equal(candidate.attempt, 1);
     assert.equal(candidate.final, true);
   }
+  assert.equal(fixture.reviewCalls, 3);
   assert.equal(fixture.renders.length, 3);
   assert.deepEqual(fixture.renders[0].images, [source]);
   assert.match(fixture.renders[0].prompt, /鸟瞰门扇绘制规范/);
@@ -205,6 +229,35 @@ test('workflow renders bird and rooms once with no review or repair calls', asyn
   assert.equal(deleted.status, 204);
   assert.equal((await fetch(`${base}/${id}`, { headers: { authorization: 'Bearer test' } })).status, 404);
   assert.deepEqual(await (await fetch(`${base}/`, { headers: { authorization: 'Bearer test' } })).json(), []);
+});
+
+test('one serious review triggers exactly one repair and is not reviewed again', async (t) => {
+  const fixture = planFixture(t, 'plain', 'major');
+  const source = await fixture.png('white');
+  const { id, base, post, waitFor } = await startPlan(t, fixture, source);
+  const confirm = await waitFor('confirm');
+  assert.equal((await post(`/${id}/confirm`, { revision: confirm.revision, answers: {}, roomNames: {} })).status, 202);
+  const done = await waitFor('done');
+  assert.equal(fixture.reviewCalls, 3, 'one review per generated view');
+  assert.equal(fixture.renders.length, 6, 'three initial renders plus one repair each');
+  assert.equal(done.phase, 'done');
+  assert.equal(done.candidates.length, 3);
+  assert.ok(done.candidates.every((candidate) => candidate.attempt === 2 && candidate.review?.repaired === true
+    && candidate.review?.status === 'fail' && candidate.review?.severity === 'major'));
+  assert.ok(done.candidates.every((candidate) => candidate.review?.issues?.[0]?.fix === '按原始户型修正结构'));
+});
+
+test('review timeout or malformed result keeps the initial image and never repairs', async (t) => {
+  const fixture = planFixture(t, 'plain', 'error');
+  const source = await fixture.png('white');
+  const { id, base, post, waitFor } = await startPlan(t, fixture, source);
+  const confirm = await waitFor('confirm');
+  assert.equal((await post(`/${id}/confirm`, { revision: confirm.revision, answers: {}, roomNames: {} })).status, 202);
+  const done = await waitFor('done');
+  assert.equal(fixture.reviewCalls, 3);
+  assert.equal(fixture.renders.length, 3);
+  assert.equal(done.candidates.length, 3);
+  assert.ok(done.candidates.every((candidate) => candidate.attempt === 1 && candidate.review?.skipped === true && candidate.review?.repaired !== true));
 });
 
 test('a failed render or an interrupted run resumes without duplicating images and charges', async (t) => {

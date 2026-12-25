@@ -35,6 +35,26 @@
   max-height: 12rem;
   overflow: auto;
 }
+.dp-review-status {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 9px 11px;
+  border: 1px solid #dfe5da;
+  border-radius: 6px;
+  background: #f7f9f5;
+  color: #40503d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dp-review-status strong { font-size: 12px; }
+.dp-review-status span { color: #64705f; }
+.dp-review-status.repaired { border-color: #e4cf9f; background: #fffaf0; color: #6d511b; }
+.dp-review-status.repaired span { color: #826a3b; }
+.dp-review-status.issue { border-color: #e6c3c5; background: #fff5f5; color: #7b3d43; }
+.dp-review-status.issue span { color: #94646a; }
+.dp-review-status.unknown { border-color: #d9dee3; background: #f6f7f9; color: #4c5864; }
+.dp-review-status.unknown span { color: #6c7782; }
 .dp-manual {
   border-top: 1px solid #cdd7cc;
   padding: 12px 0;

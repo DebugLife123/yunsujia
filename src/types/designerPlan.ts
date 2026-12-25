@@ -10,6 +10,23 @@ export type RoomShot = {
 export type Mark = { id: string; label: string; fact: string; x: number; y: number };
 export type Question = Mark & { choices: string[] };
 export type PlanSheet = { rooms: Mark[]; questions: Question[] };
+export type ReviewIssue = {
+  type: string;
+  location: string;
+  evidence: string;
+  fix: string;
+};
+export type CandidateReview = {
+  status: 'pass' | 'fail' | 'unknown';
+  severity: 'none' | 'minor' | 'major';
+  confidence: number;
+  issues: ReviewIssue[];
+  repaired?: boolean;
+  skipped?: boolean;
+  reason?: string;
+  repairError?: string;
+  reviewedAt?: string;
+};
 export type Candidate = {
   subject: string;
   image: string;
@@ -20,6 +37,7 @@ export type Candidate = {
   adopted?: boolean;
   repair?: string;
   recompose?: boolean;
+  review?: CandidateReview;
 };
 export type DesignerProject = {
   id: string;
