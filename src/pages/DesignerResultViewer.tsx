@@ -12,19 +12,27 @@ import Asset from './DesignerAsset';
 function reviewLabel(review: CandidateReview) {
   const percent = Math.round((Number.isFinite(review.confidence) ? review.confidence : 0) * 100);
   const issues = review.issues.map((issue) => issue.evidence || issue.location).filter(Boolean).join('；');
+  const viewText = review.view && !['eye_level', 'unknown'].includes(review.view) ? `视角：${review.view}。` : '';
   if (review.skipped) return { tone: 'unknown', title: '自动复核未完成', detail: '已保留初版图，建议对照原图人工核对。' };
-  if (review.repaired) return {
-    tone: 'repaired',
-    title: '已自动复核并返修一次',
-    detail: `初版复核发现严重结构问题（置信度 ${percent}%），已返修一次；返修结果未再次复核。${issues}`,
-  };
+  if (review.repaired) {
+    if (review.recomposed) return {
+      tone: 'repaired',
+      title: '已自动复核并重新构图返修一次',
+      detail: `初版复核发现视角或构图问题（置信度 ${percent}%），已重新构图返修一次；返修结果未再次复核。${issues}`,
+    };
+    return {
+      tone: 'repaired',
+      title: '已自动复核并返修一次',
+      detail: `初版复核发现严重结构问题（置信度 ${percent}%），已返修一次；返修结果未再次复核。${issues}`,
+    };
+  }
   if (review.status === 'pass') return { tone: 'pass', title: '自动复核通过', detail: `置信度 ${percent}%。` };
   if (review.status === 'fail') return {
     tone: 'issue',
     title: '自动复核有疑点',
-    detail: `置信度 ${percent}%，未达到自动返修条件，建议人工核对。${issues}`,
+    detail: `置信度 ${percent}%，未达到自动返修条件，建议人工核对。${viewText}${issues}`,
   };
-  return { tone: 'unknown', title: '自动复核未确认', detail: `置信度 ${percent}%，建议对照原图人工核对。` };
+  return { tone: 'unknown', title: '自动复核未确认', detail: `置信度 ${percent}%，建议对照原图人工核对。${viewText}${issues}` };
 }
 
 export default function ResultViewer({

@@ -19,12 +19,14 @@ test('recognition requires positioned evidence, not a room guess', () => {
 });
 
 test('review parser accepts fenced or prose-wrapped JSON and rejects malformed severity', () => {
-  const parsed = designerReviewFrom('说明文字\n```json\n{"status":"fail","severity":"major","confidence":0.99,"issues":[{"type":"structure","location":"客厅","evidence":"墙体被移除","fix":"恢复墙体"}]}\n```');
+  const parsed = designerReviewFrom('说明文字\n```json\n{"status":"fail","severity":"major","view":"overhead","confidence":0.99,"issues":[{"type":"structure","location":"客厅","evidence":"墙体被移除","fix":"恢复墙体"}]}\n```');
   assert.equal(parsed.status, 'fail');
   assert.equal(parsed.severity, 'major');
+  assert.equal(parsed.view, 'overhead');
   assert.equal(parsed.issues[0].fix, '恢复墙体');
-  const prose = designerReviewFrom('下面给出结果：{"status":"pass","severity":"none","confidence":0.95,"issues":[]}。');
+  const prose = designerReviewFrom('下面给出结果：{"status":"pass","severity":"none","view":"eye_level","confidence":0.95,"issues":[]}。');
   assert.equal(prose.status, 'pass');
+  assert.equal(prose.view, 'eye_level');
   assert.throws(() => designerReviewFrom('{"status":"fail","severity":"catastrophic"}'));
 });
 
@@ -39,14 +41,21 @@ function planFixture(t, mode = 'plain', reviewMode = 'pass') {
   const renders = [];
   const visionCalls = [];
   let reviewCalls = 0;
-  const review = async () => {
+  const review = async (prompt) => {
     reviewCalls += 1;
     if (reviewMode === 'error') throw new Error('review unavailable');
+    if (reviewMode === 'view') {
+      if (/单空间效果图/.test(prompt)) return JSON.stringify({
+        status: 'fail', severity: 'major', confidence: 0.99, view: 'overhead',
+        issues: [{ type: 'structure', location: '整张候选图', evidence: '画面为俯视视角，不是室内平视照片', fix: '重新构图为人眼平视室内照片' }],
+      });
+      return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, view: 'overhead', issues: [] });
+    }
     if (reviewMode === 'major') return JSON.stringify({
-      status: 'fail', severity: 'major', confidence: 0.99,
+      status: 'fail', severity: 'major', confidence: 0.99, view: 'eye_level',
       issues: [{ type: 'structure', location: '测试位置', evidence: '测试严重结构问题', fix: '按原始户型修正结构' }],
     });
-    return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, issues: [] });
+    return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, view: 'eye_level', issues: [] });
   };
   const shot = {
     cadBox: [0.1, 0.2, 0.8, 0.7],
@@ -245,6 +254,25 @@ test('one serious review triggers exactly one repair and is not reviewed again',
   assert.ok(done.candidates.every((candidate) => candidate.attempt === 2 && candidate.review?.repaired === true
     && candidate.review?.status === 'fail' && candidate.review?.severity === 'major'));
   assert.ok(done.candidates.every((candidate) => candidate.review?.issues?.[0]?.fix === '按原始户型修正结构'));
+});
+
+test('a top-down room review triggers one recomposed repair with the bad candidate excluded from the edit base', async (t) => {
+  const fixture = planFixture(t, 'plain', 'view');
+  const source = await fixture.png('white');
+  const { id, base, post, waitFor } = await startPlan(t, fixture, source);
+  const confirm = await waitFor('confirm');
+  assert.equal((await post(`/${id}/confirm`, { revision: confirm.revision, answers: {}, roomNames: {} })).status, 202);
+  const done = await waitFor('done');
+  assert.equal(fixture.reviewCalls, 3);
+  assert.equal(fixture.renders.length, 5, 'bird once, each room initial plus one recomposed repair');
+  const recomposed = fixture.renders.filter((entry) => /重新构图/.test(entry.prompt));
+  assert.equal(recomposed.length, 2);
+  assert.ok(recomposed.every((entry) => /眼高约1.55米/.test(entry.prompt)));
+  assert.ok(recomposed.every((entry) => entry.images.length === 2), 'recompose uses the room reference crops, not the wrong candidate');
+  const rooms = done.candidates.filter((candidate) => candidate.subject !== '全屋鸟瞰');
+  assert.ok(rooms.every((candidate) => candidate.attempt === 2 && candidate.review?.recomposed === true
+    && candidate.review?.view === 'overhead' && candidate.review?.repaired === true));
+  assert.notEqual(done.candidates.find((candidate) => candidate.subject === '全屋鸟瞰')?.review?.repaired, true);
 });
 
 test('review timeout or malformed result keeps the initial image and never repairs', async (t) => {

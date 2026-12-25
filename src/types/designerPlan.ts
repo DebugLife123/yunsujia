@@ -16,12 +16,15 @@ export type ReviewIssue = {
   evidence: string;
   fix: string;
 };
+export type ReviewView = 'eye_level' | 'overhead' | 'plan' | 'axonometric' | 'other' | 'unknown';
 export type CandidateReview = {
   status: 'pass' | 'fail' | 'unknown';
   severity: 'none' | 'minor' | 'major';
   confidence: number;
   issues: ReviewIssue[];
+  view?: ReviewView;
   repaired?: boolean;
+  recomposed?: boolean;
   skipped?: boolean;
   reason?: string;
   repairError?: string;
