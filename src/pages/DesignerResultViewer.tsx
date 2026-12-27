@@ -13,26 +13,27 @@ function reviewLabel(review: CandidateReview) {
   const percent = Math.round((Number.isFinite(review.confidence) ? review.confidence : 0) * 100);
   const issues = review.issues.map((issue) => issue.evidence || issue.location).filter(Boolean).join('；');
   const viewText = review.view && !['eye_level', 'unknown'].includes(review.view) ? `视角：${review.view}。` : '';
+  const orientationText = review.orientation === 'mirrored' ? '左右关系：检测到镜像或左右对调（与户型相反）。' : '';
   if (review.skipped) return { tone: 'unknown', title: '自动复核未完成', detail: '已保留初版图，建议对照原图人工核对。' };
   if (review.repaired) {
     if (review.recomposed) return {
       tone: 'repaired',
       title: '已自动复核并重新构图返修一次',
-      detail: `初版复核发现视角或构图问题（置信度 ${percent}%），已重新构图返修一次；返修结果未再次复核。${issues}`,
+      detail: `初版复核发现视角或左右镜像问题（置信度 ${percent}%），已重新构图返修一次；返修结果未再次复核。${viewText}${orientationText}${issues}`,
     };
     return {
       tone: 'repaired',
       title: '已自动复核并返修一次',
-      detail: `初版复核发现严重结构问题（置信度 ${percent}%），已返修一次；返修结果未再次复核。${issues}`,
+      detail: `初版复核发现严重结构问题（置信度 ${percent}%），已返修一次；返修结果未再次复核。${orientationText}${issues}`,
     };
   }
-  if (review.status === 'pass') return { tone: 'pass', title: '自动复核通过', detail: `置信度 ${percent}%。` };
+  if (review.status === 'pass') return { tone: 'pass', title: '自动复核通过', detail: `置信度 ${percent}%。${orientationText}` };
   if (review.status === 'fail') return {
     tone: 'issue',
     title: '自动复核有疑点',
-    detail: `置信度 ${percent}%，未达到自动返修条件，建议人工核对。${viewText}${issues}`,
+    detail: `置信度 ${percent}%，未达到自动返修条件，建议人工核对。${viewText}${orientationText}${issues}`,
   };
-  return { tone: 'unknown', title: '自动复核未确认', detail: `置信度 ${percent}%，建议对照原图人工核对。${viewText}${issues}` };
+  return { tone: 'unknown', title: '自动复核未确认', detail: `置信度 ${percent}%，建议对照原图人工核对。${viewText}${orientationText}${issues}` };
 }
 
 export default function ResultViewer({
