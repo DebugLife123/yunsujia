@@ -1,5 +1,6 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { ArrowRight, Check, FileImage, Palette, Upload } from 'lucide-react';
+import FloorPlanUploadGuide from '../components/FloorPlanUploadGuide';
 import './ResidentialBoard.css';
 type Style = { id: string; name: string; image?: string };
 export type DeskProps = {
@@ -30,6 +31,25 @@ export default function DesignerUploadDesk(
   const input = useRef<HTMLInputElement>(null),
     picker = useRef<HTMLDialogElement>(null);
   const [drag, setDrag] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [pendingUpload, setPendingUpload] = useState<File | null>(null);
+  const openUploadGuide = () => {
+    if (p.sidebar || p.busy) return;
+    setPendingUpload(null);
+    setGuideOpen(true);
+  };
+  const closeUploadGuide = () => {
+    setGuideOpen(false);
+    setPendingUpload(null);
+  };
+  const continueUpload = () => {
+    if (p.sidebar || p.busy) return;
+    const pending = pendingUpload;
+    setGuideOpen(false);
+    setPendingUpload(null);
+    if (pending) p.choose(pending);
+    else input.current?.click();
+  };
   return (
     <section className="residential-desk dp-upload-desk" aria-label="设计方案工作台">
       <header className="hero">
@@ -105,7 +125,12 @@ export default function DesignerUploadDesk(
               onDrop={(e) => {
                 e.preventDefault();
                 setDrag(false);
-                if (!p.sidebar && !p.busy) p.choose(e.dataTransfer.files[0]);
+                if (p.sidebar || p.busy) return;
+                const dropped = e.dataTransfer.files[0];
+                if (dropped) {
+                  setPendingUpload(dropped);
+                  setGuideOpen(true);
+                }
               }}
             >
               {p.board ||
@@ -135,7 +160,7 @@ export default function DesignerUploadDesk(
                       <button
                         className="btn"
                         disabled={p.busy}
-                        onClick={() => input.current?.click()}
+                        onClick={openUploadGuide}
                       >
                         <Upload />
                         选择图纸
@@ -243,6 +268,14 @@ export default function DesignerUploadDesk(
           ))}
         </div>
       </dialog>
+      <FloorPlanUploadGuide
+        open={guideOpen}
+        hasPendingFile={Boolean(pendingUpload)}
+        onClose={closeUploadGuide}
+        onContinue={continueUpload}
+        uploading={p.busy}
+        error={p.error}
+      />
     </section>
   );
 }
