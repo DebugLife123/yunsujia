@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import sharp from 'sharp';
-import type { DesignerProject, PlanSheet, Mark, Candidate, CandidateReview, ReviewIssue, ReviewView, RoomShot } from '../src/types/designerPlan.ts';
+import type { DesignerProject, PlanSheet, Mark, Candidate, CandidateReview, ReviewIssue, ReviewView } from '../src/types/designerPlan.ts';
 import { databaseCredits, CREDIT_COSTS } from './databaseCredits.ts';
 import { designerRoomNames } from '../src/features/designerPlan/spaces.ts';
 
@@ -69,7 +69,7 @@ export function sheetFrom(s: string): PlanSheet {
     }),
   };
 }
-export function designerReviewFrom(value: string): Pick<CandidateReview, 'status' | 'severity' | 'confidence' | 'issues' | 'view' | 'orientation'> {
+export function designerReviewFrom(value: string): Pick<CandidateReview, 'status' | 'severity' | 'confidence' | 'issues' | 'view'> {
   const raw = extractJsonObject(value);
   const status = String(raw.status ?? '').trim().toLowerCase();
   if (!['pass', 'fail', 'unknown'].includes(status)) throw err('复核结果缺少有效结论。');
@@ -78,10 +78,6 @@ export function designerReviewFrom(value: string): Pick<CandidateReview, 'status
   const viewValue = String(raw.view ?? '').trim().toLowerCase();
   const view = ['eye_level', 'overhead', 'plan', 'axonometric', 'other', 'unknown'].includes(viewValue)
     ? viewValue as ReviewView
-    : undefined;
-  const orientationValue = String(raw.orientation ?? '').trim().toLowerCase();
-  const orientation = ['ok', 'mirrored', 'unclear'].includes(orientationValue)
-    ? orientationValue as CandidateReview['orientation']
     : undefined;
   const confidenceValue = typeof raw.confidence === 'number' ? raw.confidence : Number(raw.confidence);
   const confidence = Number.isFinite(confidenceValue) ? Math.max(0, Math.min(1, confidenceValue)) : 0;
@@ -102,7 +98,6 @@ export function designerReviewFrom(value: string): Pick<CandidateReview, 'status
     confidence,
     issues,
     ...(view ? { view } : {}),
-    ...(orientation ? { orientation } : {}),
   };
 }
 
@@ -153,56 +148,30 @@ function eyeLevelRequirement(subject: string) {
   return `输出硬性要求：必须是一张人在室内拍摄的平视照片，眼高约1.55米，镜头水平、垂直线端正；只表现“${subject}”一个空间；禁止俯视、鸟瞰、轴测、去顶剖切、平面图、拼图；参考图只用于核对墙体、门窗、家具位置和材质，不要复制参考图的俯视视角。`;
 }
 
-function orientationRequirement(shot?: RoomShot) {
-  if (!shot?.frame) return `镜头左右关系必须与原始户型图一致，禁止水平镜像、左右翻转或把床、门窗、衣柜移到相反一侧。`;
-  const frame = shot.frame;
-  const sides = [
-    frame.left ? `画面左侧必须是：${frame.left}` : '',
-    frame.right ? `画面右侧必须是：${frame.right}` : '',
-    frame.ahead ? `正前方必须是：${frame.ahead}` : '',
-    frame.behind ? `镜头后方/入口一侧：${frame.behind}` : '',
-  ].filter(Boolean);
-  if (!sides.length) return `镜头左右关系必须与原始户型图一致，禁止水平镜像、左右翻转或把床、门窗、衣柜移到相反一侧。`;
-  return `镜头左右关系硬性要求：从当前机位看，${sides.join('；')}。严禁水平镜像、左右翻转或互换左右；床、门、窗、衣柜、床头柜的左右位置必须与上述关系一致。`;
-}
-
-function reviewPrompt(subject: string, room: Mark | undefined, referenceCount: number, shot?: RoomShot) {
+function reviewPrompt(subject: string, room: Mark | undefined, referenceCount: number) {
   const referenceNote = referenceCount > 1
     ? '后续图片为参考依据（原始户型局部、鸟瞰局部或原始户型/鸟瞰图）。'
     : '图片2是原始户型图。';
   const target = room
     ? `目标空间：${subject}${room.fact ? `。原图记录：${room.fact.slice(0, 180)}` : ''}。`
     : '目标：全屋鸟瞰。';
-  const frameParts = room && shot?.frame
-    ? [
-        shot.frame.left ? `画面左侧=${shot.frame.left}` : '',
-        shot.frame.right ? `画面右侧=${shot.frame.right}` : '',
-        shot.frame.ahead ? `正前方=${shot.frame.ahead}` : '',
-        shot.frame.behind ? `镜头后方/入口一侧=${shot.frame.behind}` : '',
-      ].filter(Boolean)
-    : [];
-  const frameInfo = frameParts.length ? `${frameParts.join('；')}。` : '';
   const viewRule = room
     ? `同时必须检查视角：单空间效果图必须是人在室内、眼高约1.55米、镜头水平的平视照片。若候选是俯视、鸟瞰、平面图、轴测、去顶剖切或拼图，必须将 status 设为 fail、severity 设为 major、confidence 不低于 0.85，并将 view 设为 overhead/plan/axonometric/other；即使墙体结构正确也不能判 pass；只有明确平视时 view 才能是 eye_level。`
     : '本图为全屋鸟瞰成图，view 固定为 overhead，不因俯视本身判失败。';
-  const orientationRule = room
-    ? `还必须检查左右关系/镜像：根据原始户型、鸟瞰、当前机位和取景预期，核对候选图中床、门、窗、衣柜等主要对象相对画面的左右。${frameInfo}若候选图左右相反（水平镜像、床/门/窗/衣柜对调），必须将 status 设为 fail、severity 设为 major，并将 orientation 设为 mirrored，同时在 fix 中写清楚按正确左右关系重新构图的要求，不要建议简单水平翻转画面；即使墙体结构齐全也不能判 pass；左右一致时 orientation 为 ok；证据不足或遮挡时用 unclear。`
-    : '本图为全屋鸟瞰，不检查左右镜像。';
   return `你是室内设计平台的复核员。图片1是候选${room ? '单空间效果图' : '全屋鸟瞰成图'}；${referenceNote}${target}
 只检查会造成布局性错误的严重问题：墙体或房间分隔是否明显被合并、移除或新增，门窗/门洞是否明显缺失或改变，主要空间连接是否明显错误，或者整张图/目标房间的空间类型完全不对。不评价美观，不要求施工精度；家具摆位、家具用途、材质、风格、文字标注和轻微尺度差异只算 minor，不作为自动返修依据。
 只有当参考依据有明确证据且候选图可见位置明显矛盾时，才将 severity 设为 major；看不清、角度外或证据不足时 status 用 unknown；没有严重问题时 status 用 pass 且 severity 为 none。
 ${viewRule}
-${orientationRule}
 只输出一个 JSON 对象，不要 Markdown、不要解释、不要复述过程：
-{"status":"pass|fail|unknown","severity":"none|minor|major","view":"eye_level|overhead|plan|axonometric|other","orientation":"ok|mirrored|unclear","issues":[{"type":"structure|openings|connections|space","location":"简短位置","evidence":"简短依据","fix":"一句话修改指令"}],"confidence":0.0}
+{"status":"pass|fail|unknown","severity":"none|minor|major","view":"eye_level|overhead|plan|axonometric|other","issues":[{"type":"structure|openings|connections|space","location":"简短位置","evidence":"简短依据","fix":"一句话修改指令"}],"confidence":0.0}
 issues 最多 3 条；没有严重问题时 issues 为空；confidence 为 0 到 1。只有 severity=major 才会触发自动返修。`;
 }
 
-function repairPrompt(subject: string, room: Mark | undefined, fixes: string, recompose = false, shot?: RoomShot) {
+function repairPrompt(subject: string, room: Mark | undefined, fixes: string, recompose = false) {
   if (recompose) {
-    return `后续图片为原始户型与鸟瞰参考，仅用于核对墙体、门窗、家具位置和材质。请重新构图生成一张“${subject}”的单空间室内效果图。${room?.fact ? `原图记录：${room.fact.slice(0, 180)}。` : ''}${fixes ? `必须修正：${fixes}。` : ''}不要沿用任何俯视、鸟瞰、平面图或轴测构图。\n${eyeLevelRequirement(subject)}${room ? `\n${orientationRequirement(shot)}` : ''}`;
+    return `后续图片为原始户型与鸟瞰参考，仅用于核对墙体、门窗、家具位置和材质。请重新构图生成一张“${subject}”的单空间室内效果图。${room?.fact ? `原图记录：${room.fact.slice(0, 180)}。` : ''}${fixes ? `必须修正：${fixes}。` : ''}不要沿用任何俯视、鸟瞰、平面图或轴测构图。\n${eyeLevelRequirement(subject)}`;
   }
-  return `图片1是待修正的候选${room ? '单空间效果图' : '全屋鸟瞰成图'}，后续图片为参考依据（原始户型局部、鸟瞰局部或原始户型/鸟瞰图）。目标：${subject}。${room?.fact ? `原图记录：${room.fact.slice(0, 180)}。` : ''}请严格依据原始户型与鸟瞰，仅修正以下严重结构错误：${fixes}。保持图片1的整体风格、材质、光线和视角（全屋图保持垂直俯视），不改动未提及的区域，不新增门窗，不输出文字标注。${room ? `\n${eyeLevelRequirement(subject)}\n${orientationRequirement(shot)}` : ''}`;
+  return `图片1是待修正的候选${room ? '单空间效果图' : '全屋鸟瞰成图'}，后续图片为参考依据（原始户型局部、鸟瞰局部或原始户型/鸟瞰图）。目标：${subject}。${room?.fact ? `原图记录：${room.fact.slice(0, 180)}。` : ''}请严格依据原始户型与鸟瞰，仅修正以下严重结构错误：${fixes}。保持图片1的整体风格、材质、光线和视角（全屋图保持垂直俯视），不改动未提及的区域，不新增门窗，不输出文字标注。${room ? `\n${eyeLevelRequirement(subject)}` : ''}`;
 }
 
 async function reviewImageData(data: string) {
@@ -405,11 +374,10 @@ export function designerPlanApi(
       materials: p.styleNote,
     });
     let instruction = '全屋近垂直去顶鸟瞰，保留完整外轮廓。' + birdOpeningRule;
-    let shot: RoomShot | undefined;
     if (room) {
       if (!bird) throw err('缺少已确认的鸟瞰。');
       p.shots ??= {};
-      shot = p.shots[room.id];
+      let shot: typeof p.shots[string] | undefined = p.shots[room.id];
       if (!shot) {
         p.message = subject + ' · 定位局部与取景机位';
         await save(p);
@@ -426,7 +394,7 @@ export function designerPlanApi(
           // A timeout has already consumed the review budget; retry only malformed or empty responses.
           if (advanced && !/超时|timeout/i.test(firstMessage)) {
             try {
-              shot = await readShot(' 注意：即使空间信息有限，也必须返回有效 JSON；station、toward、visible、frame、stationPoint、towardPoint、anchors 必填，frame 必须包含 left/right/ahead/behind，anchors 至少包含床/沙发/窗/门洞等4个主要对象点；没有开放通路时 passages 返回空数组，不要返回 null。');
+              shot = await readShot(' 注意：即使空间信息有限，也必须返回有效 JSON；station、toward、visible 必填，没有开放通路时 passages 返回空数组，不要返回 null。');
             } catch (retryError) {
               console.warn('[designer-plan] shot planning retry failed', subject, retryError instanceof Error ? retryError.message : retryError);
             }
@@ -457,9 +425,7 @@ export function designerPlanApi(
     }
     if (correctedPlan) instruction += '渲染用平面中，入户门洞处的棕色直线精确标出应绘制的矩形门板。按此线段两端绘制门扇，文字里记录的旧CAD外开弧仅为原始标记。';
     const basePrompt = `${instruction}目标：${subject}。原图与设计师答复优先，不改墙体、门窗或家具位置数量。风格只改变外观，不输出文字标注。依据：${basis}${room ? '' : '\n最终按上述门扇绘制规范拍摄，逐扇检查直板的自由端位于所进入的房间内。'}`;
-    const prompt = advanced && room
-      ? `${basePrompt}\n${eyeLevelRequirement(subject)}\n${orientationRequirement(shot)}`
-      : basePrompt;
+    const prompt = advanced && room ? `${basePrompt}\n${eyeLevelRequirement(subject)}` : basePrompt;
     p.message = `${subject} · 生成中`;
     await save(p);
     const cost = room ? CREDIT_COSTS.roomImage : CREDIT_COSTS.coverImage;
@@ -473,14 +439,14 @@ export function designerPlanApi(
         return result;
       },
     );
-    let reviewResult: Pick<CandidateReview, 'status' | 'severity' | 'confidence' | 'issues' | 'view' | 'orientation'> | null = null;
+    let reviewResult: Pick<CandidateReview, 'status' | 'severity' | 'confidence' | 'issues' | 'view'> | null = null;
     let reviewInfo: CandidateReview | undefined;
     if (advanced) {
       p.message = `${subject} · 自动复核中`;
       await save(p);
       try {
         const reviewImages = [await reviewImageData(initial), ...(await Promise.all(refs.map(reviewImageData)))];
-        reviewResult = designerReviewFrom(await review(reviewPrompt(subject, room, refs.length, shot), reviewImages));
+        reviewResult = designerReviewFrom(await review(reviewPrompt(subject, room, refs.length), reviewImages));
         reviewInfo = { ...reviewResult, reviewedAt: new Date().toISOString() };
       } catch (error) {
         reviewInfo = {
@@ -495,26 +461,19 @@ export function designerPlanApi(
     let repairError = '';
     let repairFixes = '';
     const viewWrong = Boolean(room && reviewResult?.view && !['eye_level', 'unknown'].includes(reviewResult.view));
-    const mirrored = Boolean(room && reviewResult?.orientation === 'mirrored');
     const structuralRepair = Boolean(
       reviewResult && reviewResult.status === 'fail' && reviewResult.severity === 'major'
       && reviewResult.confidence >= repairMinConfidence && reviewResult.issues.some((issue) => issue.fix),
     );
     const needsRepair = Boolean(
-      reviewResult && reviewResult.confidence >= repairMinConfidence && (structuralRepair || viewWrong || mirrored),
+      reviewResult && reviewResult.confidence >= repairMinConfidence && (structuralRepair || viewWrong),
     );
     if (needsRepair && reviewResult) {
-      const issueFixes = reviewResult.issues
-        .filter((issue) => !(mirrored && /翻转|镜像|左右/.test(`${issue.location}${issue.evidence}${issue.fix}`)))
-        .map((issue) => issue.fix)
-        .filter(Boolean);
       repairFixes = [
-        ...issueFixes,
+        ...reviewResult.issues.map((issue) => issue.fix).filter(Boolean),
         ...(viewWrong ? ['重新构图为人眼平视室内照片，眼高约1.55米，禁止俯视、鸟瞰、平面图、轴测或去顶剖切'] : []),
-        ...(mirrored ? [`按原始户型与当前机位重新构图，纠正左右镜像，不要简单水平翻转；${orientationRequirement(shot)}`] : []),
       ].join('；') || '按复核意见修正';
-      const recompose = viewWrong || mirrored;
-      p.message = `${subject} · ${mirrored ? '左右镜像重新构图中' : viewWrong ? '视角问题重新构图中' : '严重问题自动返修中'}`;
+      p.message = `${subject} · ${viewWrong ? '视角问题重新构图中' : '严重问题自动返修中'}`;
       await save(p);
       try {
         finalImage = await billed(
@@ -522,9 +481,9 @@ export function designerPlanApi(
           cost,
           `设计方案工作台 · ${subject} · 复核返修`,
           async () => {
-            // A wrong view or mirrored layout must not be used as the edit base, otherwise the model tends to keep it.
-            const repairRefs = recompose ? renderRefs : [initial, ...renderRefs];
-            const result = await render(repairPrompt(subject, room, repairFixes, recompose, shot), repairRefs);
+            // A wrong view must not be used as the edit base, otherwise the model tends to keep the top-down angle.
+            const repairRefs = viewWrong ? renderRefs : [initial, ...renderRefs];
+            const result = await render(repairPrompt(subject, room, repairFixes, viewWrong), repairRefs);
             if (!pic.test(result)) throw err('服务未返回内嵌图片，未采用外部图片地址。');
             return result;
           },
@@ -539,14 +498,14 @@ export function designerPlanApi(
     await writeFile(join(folder(p), name), finalImage, { mode: 0o600 });
     if (reviewInfo) {
       reviewInfo.repaired = repaired;
-      reviewInfo.recomposed = repaired && (viewWrong || mirrored);
+      reviewInfo.recomposed = repaired && viewWrong;
       if (repairError) reviewInfo.repairError = repairError;
     }
     const reviewIssues = reviewInfo?.issues.map((issue) => [issue.location, issue.evidence].filter(Boolean).join('：')).filter(Boolean).join('；') ?? '';
     let note = '已生成（未复核）';
     if (reviewInfo) {
       if (reviewInfo.skipped) note = '已生成（自动复核未完成，已保留初版图，建议人工核对）';
-      else if (repaired) note = `${mirrored ? '初版复核发现左右镜像问题' : viewWrong ? '初版复核发现视角问题' : '初版复核发现严重结构问题'}，已自动${viewWrong || mirrored ? '重新构图' : ''}返修一次（返修结果未再次复核）。${reviewIssues}`;
+      else if (repaired) note = `${viewWrong ? '初版复核发现视角问题' : '初版复核发现严重结构问题'}，已自动${viewWrong ? '重新构图' : ''}返修一次（返修结果未再次复核）。${reviewIssues}`;
       else if (reviewInfo.status === 'pass') note = `自动复核通过（置信度 ${Math.round(reviewInfo.confidence * 100)}%）。`;
       else if (reviewInfo.status === 'fail') note = `自动复核有疑点（${reviewInfo.severity}，置信度 ${Math.round(reviewInfo.confidence * 100)}%），未达到自动返修条件，建议人工核对。${reviewIssues}`;
       else note = `自动复核未确认（置信度 ${Math.round(reviewInfo.confidence * 100)}%），建议人工核对。${reviewIssues}`;

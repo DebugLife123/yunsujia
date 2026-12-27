@@ -6,10 +6,6 @@ export type RoomShot = {
   station: string;
   toward: string;
   visible: string;
-  frame?: { left: string; right: string; ahead: string; behind: string };
-  stationPoint?: [number, number];
-  towardPoint?: [number, number];
-  anchors?: { name: string; x: number; y: number }[];
 };
 export type Mark = { id: string; label: string; fact: string; x: number; y: number };
 export type Question = Mark & { choices: string[] };
@@ -27,7 +23,6 @@ export type CandidateReview = {
   confidence: number;
   issues: ReviewIssue[];
   view?: ReviewView;
-  orientation?: 'ok' | 'mirrored' | 'unclear';
   repaired?: boolean;
   recomposed?: boolean;
   skipped?: boolean;

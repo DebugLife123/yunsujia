@@ -19,11 +19,10 @@ test('recognition requires positioned evidence, not a room guess', () => {
 });
 
 test('review parser accepts fenced or prose-wrapped JSON and rejects malformed severity', () => {
-  const parsed = designerReviewFrom('说明文字\n```json\n{"status":"fail","severity":"major","view":"overhead","orientation":"mirrored","confidence":0.99,"issues":[{"type":"structure","location":"客厅","evidence":"墙体被移除","fix":"恢复墙体"}]}\n```');
+  const parsed = designerReviewFrom('说明文字\n```json\n{"status":"fail","severity":"major","view":"overhead","confidence":0.99,"issues":[{"type":"structure","location":"客厅","evidence":"墙体被移除","fix":"恢复墙体"}]}\n```');
   assert.equal(parsed.status, 'fail');
   assert.equal(parsed.severity, 'major');
   assert.equal(parsed.view, 'overhead');
-  assert.equal(parsed.orientation, 'mirrored');
   assert.equal(parsed.issues[0].fix, '恢复墙体');
   const prose = designerReviewFrom('下面给出结果：{"status":"pass","severity":"none","view":"eye_level","confidence":0.95,"issues":[]}。');
   assert.equal(prose.status, 'pass');
@@ -41,31 +40,22 @@ async function listen(t, handler) {
 function planFixture(t, mode = 'plain', reviewMode = 'pass') {
   const renders = [];
   const visionCalls = [];
-  const reviewPrompts = [];
   let reviewCalls = 0;
   const review = async (prompt) => {
     reviewCalls += 1;
-    reviewPrompts.push(prompt);
     if (reviewMode === 'error') throw new Error('review unavailable');
-    if (reviewMode === 'mirror') {
-      if (/单空间效果图/.test(prompt)) return JSON.stringify({
-        status: 'fail', severity: 'major', confidence: 0.99, view: 'eye_level', orientation: 'mirrored',
-        issues: [{ type: 'orientation', location: '整张候选图', evidence: '床和门左右镜像，与原户型相反', fix: '按原户型纠正左右关系' }],
-      });
-      return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, view: 'overhead', orientation: 'ok', issues: [] });
-    }
     if (reviewMode === 'view') {
       if (/单空间效果图/.test(prompt)) return JSON.stringify({
-        status: 'fail', severity: 'major', confidence: 0.99, view: 'overhead', orientation: 'ok',
+        status: 'fail', severity: 'major', confidence: 0.99, view: 'overhead',
         issues: [{ type: 'structure', location: '整张候选图', evidence: '画面为俯视视角，不是室内平视照片', fix: '重新构图为人眼平视室内照片' }],
       });
-      return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, view: 'overhead', orientation: 'ok', issues: [] });
+      return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, view: 'overhead', issues: [] });
     }
     if (reviewMode === 'major') return JSON.stringify({
-      status: 'fail', severity: 'major', confidence: 0.99, view: 'eye_level', orientation: 'ok',
+      status: 'fail', severity: 'major', confidence: 0.99, view: 'eye_level',
       issues: [{ type: 'structure', location: '测试位置', evidence: '测试严重结构问题', fix: '按原始户型修正结构' }],
     });
-    return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, view: 'eye_level', orientation: 'ok', issues: [] });
+    return JSON.stringify({ status: 'pass', severity: 'none', confidence: 0.95, view: 'eye_level', issues: [] });
   };
   const shot = {
     cadBox: [0.1, 0.2, 0.8, 0.7],
@@ -74,15 +64,6 @@ function planFixture(t, mode = 'plain', reviewMode = 'pass') {
     station: '客厅垭口',
     toward: '茶台',
     visible: '左侧茶凳',
-    frame: { left: '左侧茶凳与墙面', right: '右侧茶台与沙发', ahead: '正前方窗户', behind: '入口门洞' },
-    stationPoint: [0.45, 0.45],
-    towardPoint: [0.45, 0.55],
-    anchors: [
-      { name: '茶凳', x: 0.57, y: 0.55 },
-      { name: '茶台', x: 0.33, y: 0.55 },
-      { name: '沙发', x: 0.33, y: 0.5 },
-      { name: '正前方窗户', x: 0.45, y: 0.65 },
-    ],
   };
   const png = async (color) =>
     'data:image/png;base64,' +
@@ -116,7 +97,7 @@ function planFixture(t, mode = 'plain', reviewMode = 'pass') {
     renders.push({ prompt, images });
     return png({ r: 20 * renders.length, g: 50, b: 60 });
   };
-  return { renders, visionCalls, reviewPrompts, shot, png, vision, render, review, get reviewCalls() { return reviewCalls; } };
+  return { renders, visionCalls, shot, png, vision, render, review, get reviewCalls() { return reviewCalls; } };
 }
 
 async function startPlan(t, fixture, source) {
@@ -212,11 +193,6 @@ test('workflow renders bird and rooms once with one passing review and no repair
   assert.deepEqual(fixture.renders[1].images, roomRefs);
   assert.deepEqual(fixture.renders[2].images, roomRefs);
   assert.match(fixture.renders[1].prompt, /客厅垭口.*茶台/);
-  assert.match(fixture.renders[1].prompt, /画面左侧必须是：茶凳/);
-  assert.match(fixture.renders[1].prompt, /画面右侧必须是：茶台、沙发/);
-  assert.match(fixture.renders[1].prompt, /严禁水平镜像/);
-  assert.match(fixture.reviewPrompts[1], /画面左侧=茶凳；画面右侧=茶台、沙发；正前方=正前方窗户/);
-  assert.match(fixture.reviewPrompts[1], /orientation/);
   assert.equal(fixture.visionCalls.length, 3);
   assert.equal(fixture.visionCalls[0].prompt, readPrompt);
   assert.ok(fixture.visionCalls.slice(1).every((call) => call.prompt.includes('取景工单')));
@@ -299,27 +275,6 @@ test('a top-down room review triggers one recomposed repair with the bad candida
   assert.notEqual(done.candidates.find((candidate) => candidate.subject === '全屋鸟瞰')?.review?.repaired, true);
 });
 
-test('a mirrored room review triggers one recomposed repair with the correct left-right constraints', async (t) => {
-  const fixture = planFixture(t, 'plain', 'mirror');
-  const source = await fixture.png('white');
-  const { id, base, post, waitFor } = await startPlan(t, fixture, source);
-  const confirm = await waitFor('confirm');
-  assert.equal((await post(`/${id}/confirm`, { revision: confirm.revision, answers: {}, roomNames: {} })).status, 202);
-  const done = await waitFor('done');
-  assert.equal(fixture.reviewCalls, 3);
-  assert.equal(fixture.renders.length, 5, 'bird once, each room initial plus one recomposed repair');
-  const recomposed = fixture.renders.filter((entry) => /重新构图/.test(entry.prompt));
-  assert.equal(recomposed.length, 2);
-  assert.ok(recomposed.every((entry) => /严禁水平镜像/.test(entry.prompt)));
-  assert.ok(recomposed.every((entry) => /画面右侧必须是：茶台、沙发/.test(entry.prompt)));
-  assert.ok(recomposed.every((entry) => entry.images.length === 2), 'recompose uses reference crops, not the mirrored candidate');
-  const rooms = done.candidates.filter((candidate) => candidate.subject !== '全屋鸟瞰');
-  assert.ok(rooms.every((candidate) => candidate.attempt === 2 && candidate.review?.recomposed === true
-    && candidate.review?.orientation === 'mirrored' && candidate.review?.view === 'eye_level'
-    && candidate.review?.repaired === true));
-  assert.match(rooms[0].note, /左右镜像问题/);
-});
-
 test('review timeout or malformed result keeps the initial image and never repairs', async (t) => {
   const fixture = planFixture(t, 'plain', 'error');
   const source = await fixture.png('white');
@@ -400,41 +355,9 @@ test('shot cannot silently use a whole sheet, crop another room or omit its came
       station: '入口',
       toward: '茶台',
       visible: '窗',
-      frame: { left: '左侧墙面', right: '右侧茶台', ahead: '窗', behind: '入口' },
-      stationPoint: [0.4, 0.5],
-      towardPoint: [0.4, 0.6],
-      anchors: [{ name: '茶台', x: 0.5, y: 0.6 }, { name: '窗', x: 0.4, y: 0.7 }],
     };
-  for (const bad of [{ cadBox: [0, 0, 1, 1] }, { cadBox: [0.6, 0.6, 0.8, 0.7] }, { station: '' }, { frame: undefined }, { frame: { left: '', right: '右', ahead: '前', behind: '后' } }, { stationPoint: [2, 2] }, { anchors: [{ name: '床', x: 0.5, y: 0.5 }] }])
+  for (const bad of [{ cadBox: [0, 0, 1, 1] }, { cadBox: [0.6, 0.6, 0.8, 0.7] }, { station: '' }])
     assert.throws(() => parseShot(JSON.stringify({ ...good, ...bad }), room));
-});
-
-test('a doorway shot looks into room depth and derives bed side from plan anchor points', () => {
-  const room = { label: '主卧', fact: '门洞在北侧偏东', x: 0.24, y: 0.7 };
-  const shot = parseShot(JSON.stringify({
-    cadBox: [0.1, 0.49, 0.44, 0.83],
-    birdBox: [0.04, 0.46, 0.38, 0.87],
-    passages: [],
-    station: '站在主卧门洞内侧，面向双人床',
-    toward: '朝双人床中心看',
-    visible: '床、床头柜、南墙窗、北侧衣柜',
-    frame: { left: '双人床及床头', right: '南墙窗', ahead: '南墙窗', behind: '门洞' },
-    stationPoint: [0.35, 0.55],
-    towardPoint: [0.23, 0.7],
-    anchors: [
-      { name: '双人床', x: 0.2, y: 0.7 },
-      { name: '北侧衣柜', x: 0.19, y: 0.59 },
-      { name: '南墙窗', x: 0.25, y: 0.82 },
-      { name: '门洞', x: 0.35, y: 0.55 },
-    ],
-  }), room);
-  assert.match(shot.toward, /房间内部纵深/);
-  assert.equal(shot.station, '站在主卧门洞内侧');
-  assert.match(shot.frame.right, /双人床/);
-  assert.match(shot.frame.right, /北侧衣柜/);
-  assert.match(shot.frame.right, /南墙窗/);
-  assert.equal(shot.frame.left, '');
-  assert.match(shot.frame.behind, /门洞/);
 });
 
 test('only final results and independently renderable spaces are published', () => {
@@ -485,10 +408,6 @@ test('public room crops include near and far evidence independently in each refe
     cadBox: [0.5, 0.22, 0.76, 0.52],
     birdBox: [0.48, 0.16, 0.79, 0.49],
     passages: [passage],
-    frame: { left: '左侧墙面', right: '右侧沙发', ahead: '茶几', behind: '门厅' },
-    stationPoint: [0.5, 0.25],
-    towardPoint: [0.5, 0.4],
-    anchors: [{ name: '沙发', x: 0.65, y: 0.35 }, { name: '茶几', x: 0.5, y: 0.45 }],
   };
   const shot = parseShot(JSON.stringify(draft), room);
   assert.ok(shot.cadBox[1] < 0.15 && shot.birdBox[1] < 0.1);
