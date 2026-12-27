@@ -587,7 +587,7 @@ export function createAiGatewayPlugin(env: Record<string, string>): Plugin {
     const requestBody = (jsonMode: boolean) => JSON.stringify({
       model: config.visionModel,
       temperature: 0,
-      max_tokens: 1600,
+      max_tokens: 3200,
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [{ role: 'user', content }],
     });

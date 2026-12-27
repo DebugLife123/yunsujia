@@ -17,11 +17,31 @@ export type ReviewIssue = {
   fix: string;
 };
 export type ReviewView = 'eye_level' | 'overhead' | 'plan' | 'axonometric' | 'other' | 'unknown';
+export type ReviewCheckKey = 'structure' | 'openings' | 'furniture' | 'style';
+export type ReviewCheck = {
+  key: ReviewCheckKey;
+  status: 'pass' | 'fail' | 'unknown';
+  location: string;
+  observed: string;
+};
+export type ReviewFrameKind = 'eye_level' | 'overhead' | 'cutaway' | 'multi_room' | 'wrong_room' | 'wrong_view' | 'unknown';
+export type ReviewFrame = { kind: ReviewFrameKind; observed: string };
+export type ReviewAperture = {
+  location: string;
+  expected: string;
+  actual: string;
+  leafGeometry: string;
+  handing: string;
+  observed: string;
+};
 export type CandidateReview = {
   status: 'pass' | 'fail' | 'unknown';
   severity: 'none' | 'minor' | 'major';
-  confidence: number;
+  confidence?: number;
   issues: ReviewIssue[];
+  checks?: ReviewCheck[];
+  frame?: ReviewFrame;
+  apertures?: ReviewAperture[];
   view?: ReviewView;
   repaired?: boolean;
   recomposed?: boolean;

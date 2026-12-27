@@ -1,6 +1,6 @@
 import { inwardEntryReference } from './designerEntryDetail.ts';
 import { finalOutputs, birdName, type OutputEdit } from './designerOutputs.ts';
-import { cropReference, parseShot, roomPrompt, shotPrompt } from './designerRoomShot.ts';
+import { cropReference, parseShot, roomPrompt, shotPrompt, frameRule } from './designerRoomShot.ts';
 import { randomUUID, createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, rename, readdir, stat, rm } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import sharp from 'sharp';
-import type { DesignerProject, PlanSheet, Mark, Candidate, CandidateReview, ReviewIssue, ReviewView } from '../src/types/designerPlan.ts';
+import type { DesignerProject, PlanSheet, Mark, Candidate, CandidateReview, ReviewIssue, ReviewView, ReviewCheck, ReviewFrame, ReviewFrameKind, ReviewAperture } from '../src/types/designerPlan.ts';
 import { databaseCredits, CREDIT_COSTS } from './databaseCredits.ts';
 import { designerRoomNames } from '../src/features/designerPlan/spaces.ts';
 
@@ -174,6 +174,13 @@ function repairPrompt(subject: string, room: Mark | undefined, fixes: string, re
   return `图片1是待修正的候选${room ? '单空间效果图' : '全屋鸟瞰成图'}，后续图片为参考依据（原始户型局部、鸟瞰局部或原始户型/鸟瞰图）。目标：${subject}。${room?.fact ? `原图记录：${room.fact.slice(0, 180)}。` : ''}请严格依据原始户型与鸟瞰，仅修正以下严重结构错误：${fixes}。保持图片1的整体风格、材质、光线和视角（全屋图保持垂直俯视），不改动未提及的区域，不新增门窗，不输出文字标注。${room ? `\n${eyeLevelRequirement(subject)}` : ''}`;
 }
 
+function strictReviewPrompt(subject: string, room: Mark | undefined, instruction: string, basis: string) {
+  const referenceNote = room
+    ? '前面是原始户型局部、鸟瞰局部等参考图，最后一张是候选图'
+    : '第一张是原始户型图，最后一张是候选图';
+  return `${room ? instruction + '。' + frameRule : '第一张原图'}，${referenceNote}。先独立观察候选再对照，不照抄期望。目标${subject}，${room ? '逐条核对工单跨区视线，在openings写出候选中开口两侧及连续地面的实见证据。新增实墙、封堵或用隔断替代开放通路必须判fail；无法确认判unknown。' : '核全屋'}；原图及已确认要求：${basis}。具体检查结构与通路、开口门扇及隔断、家具设备的数量归属、风格。每项给清楚位置与实际所见，看不清为unknown；确定偏差为fail，不以风格抵消。${room ? '' : birdOpeningRule + birdApertureReview} 返回单个JSON对象，${room ? '另含frame' : '顶层必须含apertures数组'}，其余四个顶层键structure,openings,furniture,style的值均为 {"status":"pass|fail|unknown","location":"位置","observed":"实际所见及有误时所需纠正"}。`;
+}
+
 async function reviewImageData(data: string) {
   if (!data.startsWith('data:image/')) return data;
   try {
@@ -196,6 +203,143 @@ export const birdOpeningRule = [
   '平开门向进入的空间内侧打开，将整片直板绕门框上的铰链转入房内，靠室内侧墙摆放。卧室门转入卧室，卫生间门转入卫生间，入户门转入户内门厅。门扇自由端位于目标房间内，走廊与室外地面保持通畅。图纸事实中抄录的外开弧线仍按本次内开表现要求转换，只有用户对具体门的明确要求优先。',
   '双扇平开门两片各绕自己的铰链内开。推拉门保持直线轨道和矩形扇。可开启窗扇关闭并保留窗框。固定玻璃及无扇敞口按原图保留。',
 ].join('');
+export const reviewCriteria = ['structure', 'openings', 'furniture', 'style'] as const;
+export const birdApertureReview = [
+  '先按墙段清点原图门窗与敞口，再观察成图各门板顶沿、铰链端、自由端所处房间。apertures逐处填写location、expected、actual、observed、leafGeometry、handing。',
+  'expected/actual 只能填写这五个英文状态之一：closed、open、leafless、fixed、unknown，不能写句子；具体依据写入 observed。expected按上述鸟瞰规则确定，常规平开门为open。actual按候选实见填写。',
+  'leafGeometry取straight（等厚直板）、deformed（弯板、扇形、实体扫弧或地面残留开启弧线）、unknown、not_applicable（窗或敞口）。',
+  'handing取match（铰链端正确并转入目标房间）、reversed（铰链端错误或伸向室外、走廊）、unknown、not_applicable（推拉门、窗或敞口）。observed写明门板轮廓和自由端位于哪个空间。',
+].join('');
+export type StructuredVerdict = {
+  status: Candidate['status'];
+  severity: CandidateReview['severity'];
+  checks: ReviewCheck[];
+  frame?: ReviewFrame;
+  apertures?: ReviewAperture[];
+  issues: ReviewIssue[];
+  fix: string;
+  recompose: boolean;
+  note: string;
+  view?: ReviewView;
+};
+export function apertureState(value: string) {
+  const normalized = value.trim().toLowerCase();
+  if (['closed', 'open', 'leafless', 'fixed', 'unknown'].includes(normalized)) return normalized;
+  if (/关闭|关上|闭合|\bclosed\b/.test(normalized)) return 'closed';
+  if (/无扇|敞口|\bleafless\b/.test(normalized)) return 'leafless';
+  if (/固定|\bfixed\b/.test(normalized)) return 'fixed';
+  if (/开启|打开|内开|外开|\bopen\b/.test(normalized)) return 'open';
+  return 'unknown';
+}
+export function designerStructuredReviewFrom(value: string, room?: Mark): StructuredVerdict {
+  const raw = extractJsonObject(value);
+  const checks: ReviewCheck[] = reviewCriteria.map((key) => {
+    const c = object(raw[key]);
+    if (!['pass', 'fail', 'unknown'].includes(String(c.status))) throw err('复核结果缺少完整的分项结论。');
+    return {
+      key,
+      status: c.status as ReviewCheck['status'],
+      location: text(c.location, 120),
+      observed: text(c.observed),
+    };
+  });
+  const extra: ReviewCheck[] = [];
+  const apertures: ReviewAperture[] = [];
+  if (!room) {
+    const rows = Array.isArray(raw.apertures) ? raw.apertures : [];
+    if (!rows.length || rows.length > 160) throw err('缺少鸟瞰逐门窗复核记录。');
+    for (const entry of rows) {
+      const r = object(entry);
+      const location = text(r.location, 120);
+      const expected = apertureState(text(r.expected, 160));
+      const actual = apertureState(text(r.actual, 160));
+      const leafGeometry = String(r.leafGeometry ?? 'unknown');
+      const handing = String(r.handing ?? 'unknown');
+      const observed = text(r.observed);
+      apertures.push({ location, expected, actual, leafGeometry, handing, observed });
+      const geometryStatus = leafGeometry === 'deformed'
+        ? 'fail'
+        : ['straight', 'deformed', 'not_applicable'].includes(leafGeometry) ? 'pass' : 'unknown';
+      const handingStatus = handing === 'reversed'
+        ? 'fail'
+        : ['match', 'reversed', 'not_applicable'].includes(handing) ? 'pass' : 'unknown';
+      const stateStatus = expected === 'unknown' || actual === 'unknown'
+        ? 'unknown'
+        : expected === actual ? 'pass' : 'fail';
+      extra.push(
+        {
+          key: 'openings',
+          status: geometryStatus,
+          location,
+          observed: `门扇形状 ${leafGeometry}：${observed}`,
+        },
+        {
+          key: 'openings',
+          status: handingStatus,
+          location,
+          observed: `门扇开向 ${handing}：${observed}`,
+        },
+        {
+          key: 'openings',
+          status: stateStatus,
+          location,
+          observed: `应为 ${expected}，实见 ${actual}：${observed}`,
+        },
+      );
+    }
+  }
+  let frame: ReviewFrame | undefined;
+  let frameCheck: ReviewCheck | undefined;
+  let frameRecompose = false;
+  if (room) {
+    const f = object(raw.frame);
+    const kind = text(f.kind, 32);
+    if (!['eye_level', 'overhead', 'cutaway', 'multi_room', 'wrong_room', 'wrong_view', 'unknown'].includes(kind))
+      throw err('缺少机位复核。');
+    const observed = text(f.observed);
+    frame = { kind: kind as ReviewFrameKind, observed };
+    frameRecompose = kind !== 'eye_level' && kind !== 'unknown';
+    frameCheck = {
+      key: 'structure',
+      status: frameRecompose ? 'fail' : kind === 'unknown' ? 'unknown' : 'pass',
+      location: '单空间人视机位',
+      observed: `${kind}：${observed}`,
+    };
+  }
+  const failedBoundary = checks[0].status === 'fail' || checks[1].status === 'fail';
+  const allChecks = [...checks, ...extra, ...(frameCheck ? [frameCheck] : [])];
+  const status: Candidate['status'] = allChecks.some((check) => check.status === 'fail')
+    ? 'fail'
+    : allChecks.some((check) => check.status === 'unknown')
+      ? 'unknown'
+      : 'pass';
+  const failedChecks = allChecks.filter((check) => check.status === 'fail');
+  const fix = failedChecks.map((check) => `${check.location}：${check.observed}`).join('；');
+  const note = allChecks.map((check) => `${check.status} · ${check.location}：${check.observed}`).join('\n');
+  const issues: ReviewIssue[] = failedChecks.map((check) => ({
+    type: check.key,
+    location: check.location,
+    evidence: check.observed,
+    fix: '',
+  }));
+  const view: ReviewView | undefined = frame
+    ? frame.kind === 'eye_level' || frame.kind === 'overhead' || frame.kind === 'unknown'
+      ? frame.kind
+      : 'other'
+    : undefined;
+  return {
+    status,
+    severity: status === 'fail' ? 'major' : 'none',
+    checks,
+    ...(frame ? { frame } : {}),
+    ...(apertures.length ? { apertures } : {}),
+    issues,
+    fix,
+    recompose: frameRecompose || Boolean(room && failedBoundary),
+    note,
+    ...(view ? { view } : {}),
+  };
+}
 async function body(req: IncomingMessage) {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -231,13 +375,9 @@ function restoreProject(p: RecordState) {
   // Projects saved before checkpoints still retain their source, room queue and candidates.
   if (p.phase === 'blocked' && !p.retryPhase && legacyTimeout.test(p.message))
     p.retryPhase = !p.sheet ? 'reading' : p.approved ? 'rooms' : 'bird';
-  // Review-gate phases no longer exist; continue directly with the room queue.
-  if (['decision', 'manual', 'approve'].includes(p.phase)) {
-    const bird = p.candidates.find(c => c.subject === birdName);
-    p.approved = p.approved || p.manualReview?.image || bird?.image;
-    p.phase = 'blocked';
-    p.retryPhase = 'rooms';
-    p.message = '鸟瞰已就绪，可继续生成各空间。';
+  if (['manual', 'approve'].includes(p.phase)) {
+    p.phase = 'decision';
+    p.message = '请确认鸟瞰后再进入逐房出图。';
   }
   if (p.approved && p.sheet && p.phase === 'blocked' && !p.retryPhase && /^\d+ 个空间未通过复核/.test(p.message)) {
     const missing = designerRoomNames(p.sheet.rooms).some(name => !p.candidates.some(c => c.subject === name));
@@ -349,7 +489,7 @@ export function designerPlanApi(
   }
   const image = (p: RecordState, name: string) => readFile(join(folder(p), name), 'utf8');
   // Generates one bird's-eye or room image, reviews it once, and repairs it at most once for a serious structural issue.
-  async function runView(p: RecordState, u: User, subject: string, room?: Mark) {
+  async function runViewLegacy(p: RecordState, u: User, subject: string, room?: Mark) {
     const existing = p.candidates.filter((c) => c.subject === subject).at(-1);
     if (existing) {
       if (!existing.final || existing.note === '等待复核') {
@@ -463,10 +603,10 @@ export function designerPlanApi(
     const viewWrong = Boolean(room && reviewResult?.view && !['eye_level', 'unknown'].includes(reviewResult.view));
     const structuralRepair = Boolean(
       reviewResult && reviewResult.status === 'fail' && reviewResult.severity === 'major'
-      && reviewResult.confidence >= repairMinConfidence && reviewResult.issues.some((issue) => issue.fix),
+      && (reviewResult.confidence ?? 0) >= repairMinConfidence && reviewResult.issues.some((issue) => issue.fix),
     );
     const needsRepair = Boolean(
-      reviewResult && reviewResult.confidence >= repairMinConfidence && (structuralRepair || viewWrong),
+      reviewResult && (reviewResult.confidence ?? 0) >= repairMinConfidence && (structuralRepair || viewWrong),
     );
     if (needsRepair && reviewResult) {
       repairFixes = [
@@ -506,9 +646,9 @@ export function designerPlanApi(
     if (reviewInfo) {
       if (reviewInfo.skipped) note = '已生成（自动复核未完成，已保留初版图，建议人工核对）';
       else if (repaired) note = `${viewWrong ? '初版复核发现视角问题' : '初版复核发现严重结构问题'}，已自动${viewWrong ? '重新构图' : ''}返修一次（返修结果未再次复核）。${reviewIssues}`;
-      else if (reviewInfo.status === 'pass') note = `自动复核通过（置信度 ${Math.round(reviewInfo.confidence * 100)}%）。`;
-      else if (reviewInfo.status === 'fail') note = `自动复核有疑点（${reviewInfo.severity}，置信度 ${Math.round(reviewInfo.confidence * 100)}%），未达到自动返修条件，建议人工核对。${reviewIssues}`;
-      else note = `自动复核未确认（置信度 ${Math.round(reviewInfo.confidence * 100)}%），建议人工核对。${reviewIssues}`;
+      else if (reviewInfo.status === 'pass') note = `自动复核通过（置信度 ${Math.round((reviewInfo.confidence ?? 0) * 100)}%）。`;
+      else if (reviewInfo.status === 'fail') note = `自动复核有疑点（${reviewInfo.severity}，置信度 ${Math.round((reviewInfo.confidence ?? 0) * 100)}%），未达到自动返修条件，建议人工核对。${reviewIssues}`;
+      else note = `自动复核未确认（置信度 ${Math.round((reviewInfo.confidence ?? 0) * 100)}%），建议人工核对。${reviewIssues}`;
       if (repairError) note += ` 返修未完成：${repairError}`;
     }
     const candidate: Candidate = {
@@ -525,6 +665,205 @@ export function designerPlanApi(
     p.message = `${subject} · ${repaired ? '复核返修完成' : reviewInfo ? '复核完成' : '已生成'}`;
     await save(p);
     return candidate;
+  }
+  async function runViewStrict(p: RecordState, u: User, subject: string, room?: Mark) {
+    const attempts = room ? 2 : 3;
+    const existing = p.candidates.filter((c) => c.subject === subject).at(-1);
+    if (existing && existing.note !== '等待复核'
+      && (existing.final || existing.status !== 'fail' || existing.attempt >= attempts)) return existing;
+    const original = await image(p, 'source');
+    const bird = room && p.approved ? await image(p, p.approved) : null;
+    let refs = [original];
+    const basis = JSON.stringify({
+      confirmedNotes: p.confirmedNotes,
+      rooms: room ? [room] : p.sheet!.rooms,
+      clarifications: p.sheet!.questions.map((q) => [q.label, p.answers[q.id]]),
+      style: p.style,
+      materials: p.styleNote,
+    });
+    let instruction = '全屋近垂直去顶鸟瞰，保留完整外轮廓。' + birdOpeningRule;
+    if (room) {
+      if (!bird) throw err('缺少已确认的鸟瞰。');
+      p.shots ??= {};
+      let shot: typeof p.shots[string] | undefined = p.shots[room.id];
+      if (!shot) {
+        p.message = subject + ' · 定位局部与取景机位';
+        await save(p);
+        const neighbors = p.sheet!.rooms.filter(
+          (r) => r.id !== room.id && (room.fact.includes(r.label) || room.fact.includes(room.label)),
+        );
+        const shotContext = basis + '。相邻空间记录：' + JSON.stringify(neighbors);
+        const readShot = async (extra = '') => parseShot(await vision(shotPrompt(room, shotContext) + extra, [original, bird]), room);
+        try {
+          shot = await readShot();
+        } catch (firstError) {
+          const firstMessage = firstError instanceof Error ? firstError.message : String(firstError);
+          console.warn('[designer-plan] shot planning failed', subject, firstMessage);
+          if (!/超时|timeout/i.test(firstMessage)) {
+            try {
+              shot = await readShot(' 注意：即使空间信息有限，也必须返回有效 JSON；station、toward、visible 必填，没有开放通路时 passages 返回空数组，不要返回 null。');
+            } catch (retryError) {
+              console.warn('[designer-plan] shot planning retry failed', subject, retryError instanceof Error ? retryError.message : retryError);
+            }
+          }
+          if (!shot) delete p.shots[room.id];
+        }
+        if (shot) p.shots[room.id] = shot;
+        await save(p);
+      }
+      if (shot) {
+        refs = await Promise.all([cropReference(original, shot.cadBox), cropReference(bird, shot.birdBox)]);
+        instruction = roomPrompt(shot);
+      } else {
+        refs = [await cropReference(original, [Math.max(0, room.x - 0.25), Math.max(0, room.y - 0.25),
+          Math.min(1, room.x + 0.25), Math.min(1, room.y + 0.25)]), original, bird];
+        instruction = `首图是目标定位点附近的原图局部，第二张完整原图核实边界，第三张鸟瞰辅助。仅表现${room.label}，站在房间入口内侧，朝室内主要家具平视取景，保留原图开口和可见的连续地面。${frameRule}`;
+      }
+    }
+    const entry = !room && p.sheet!.rooms.find(r => /入户门|进户门/.test(r.fact) && /门厅|玄关/.test(r.label));
+    const entryException = p.sheet!.questions.some(q => /入户|进户/.test(q.label + q.fact) && /外开|向外|向户外|关闭|关上/.test(p.answers[q.id] || ''));
+    const correctedPlan = entry && !entryException ? await inwardEntryReference(original, entry) : undefined;
+    const renderRefs = correctedPlan ? [correctedPlan] : refs;
+    if (entry && !entryException) {
+      instruction += `本图入户门单独定位：室内落点是${entry.label}（原图相对坐标${entry.x},${entry.y}）。自由端从外墙门框朝此室内落点旋入，画在外墙轮廓内的门厅地面上。保留墙与门框，外墙以外留白。`;
+    }
+    if (correctedPlan) instruction += '渲染用平面中，入户门洞处的棕色直线精确标出应绘制的矩形门板。按此线段两端绘制门扇，文字里记录的旧CAD外开弧仅为原始标记。';
+    const basePrompt = `${instruction}目标：${subject}。原图与设计师答复优先，不改墙体、门窗或家具位置数量。风格只改变外观，不输出文字标注。依据：${basis}${room ? '' : '\n最终按上述门扇绘制规范拍摄，逐扇检查直板的自由端位于所进入的房间内。'}`;
+    const prompt = room ? `${basePrompt}\n${eyeLevelRequirement(subject)}` : basePrompt;
+    const cost = room ? CREDIT_COSTS.roomImage : CREDIT_COSTS.coverImage;
+    let repair = '',
+      last = '';
+    for (let n = 1; n <= attempts; n++) {
+      let c = p.candidates.find((v) => v.subject === subject && v.attempt === n);
+      let generated = '';
+      if (c) {
+        if (c.status === 'pass') return c;
+        if (c.note !== '等待复核') {
+          if (c.status !== 'fail' || n === attempts) {
+            if (!c.final) {
+              c.final = true;
+              await save(p);
+            }
+            return c;
+          }
+          repair = c.repair ?? '';
+          if (!repair) {
+            if (!c.final) {
+              c.final = true;
+              await save(p);
+            }
+            return c;
+          }
+          last = c.recompose ? '' : await image(p, c.image);
+          continue;
+        }
+        generated = await image(p, c.image);
+      } else {
+        p.message = `${subject} · ${n === 1 ? '生成中' : !last ? '正在重新取景' : '已定位偏差，局部返修中'}`;
+        await save(p);
+        try {
+          generated = await billed(
+            u,
+            cost,
+            `设计方案工作台 · ${subject}`,
+            async () => {
+              const renderPrompt = repair
+                ? last
+                  ? room
+                    ? `${prompt}\n最后一张为返修底图，仅修正：${repair}。其余区域不改。`
+                    : `第一张为返修底图，后续为原始参考。仅修正：${repair}。其余区域不改。\n${prompt}`
+                  : `${prompt}\n从局部参考全新构图，不复用错图。前次偏差：${repair}`
+                : prompt;
+              const images = repair && last ? (room ? [...renderRefs, last] : [last, ...renderRefs]) : renderRefs;
+              const result = await render(renderPrompt, images);
+              if (!pic.test(result)) throw err('服务未返回内嵌图片，未采用外部图片地址。');
+              return result;
+            },
+          );
+        } catch (error) {
+          if (!room) throw error;
+          const previous = p.candidates.find((v) => v.subject === subject && v.attempt === n - 1);
+          if (!previous) {
+            p.retryPhase = 'rooms';
+            throw error;
+          }
+          previous.final = true;
+          await save(p);
+          return previous;
+        }
+        const name = randomUUID();
+        await writeFile(join(folder(p), name), generated, { mode: 0o600 });
+        c = {
+          subject,
+          image: name,
+          status: 'unknown',
+          note: '等待复核',
+          attempt: n,
+        };
+        p.candidates.push(c);
+        p.message = `${subject} · 正在对照原图复核`;
+        await save(p);
+      }
+      let v: StructuredVerdict;
+      try {
+        const reviewImages = [...(await Promise.all(refs.map(reviewImageData))), await reviewImageData(generated)];
+        v = designerStructuredReviewFrom(
+          await review(strictReviewPrompt(subject, room, instruction, basis), reviewImages),
+          room,
+        );
+      } catch (error) {
+        if (!room && error instanceof ModelTimeout) throw error;
+        c.status = 'unknown';
+        c.note = room ? '单空间复核记录不完整，机位及布局待核实。' : '自动复核记录不完整，请设计师对照原图核实。';
+        c.review = {
+          status: 'unknown',
+          severity: 'none',
+          issues: [],
+          skipped: true,
+          reason: '自动复核未完成，已保留当前生成图。',
+          reviewedAt: new Date().toISOString(),
+        };
+        await save(p);
+        return c;
+      }
+      const previous = p.candidates.find((v) => v.subject === subject && v.attempt === n - 1);
+      Object.assign(c, {
+        status: v.status,
+        note: v.note,
+        repair: v.fix,
+        recompose: v.recompose,
+        review: {
+          status: v.status,
+          severity: v.severity,
+          issues: v.issues,
+          checks: v.checks,
+          ...(v.frame ? { frame: v.frame } : {}),
+          ...(v.apertures ? { apertures: v.apertures } : {}),
+          ...(v.view ? { view: v.view } : {}),
+          repaired: n > 1,
+          recomposed: n > 1 && Boolean(previous?.recompose),
+          reviewedAt: new Date().toISOString(),
+        },
+      });
+      if (n === attempts || !v.fix) c.final = true;
+      await save(p);
+      if (v.status === 'pass') return c;
+      if (!v.fix) return c;
+      repair = v.fix;
+      last = v.recompose ? '' : generated;
+    }
+    const final = p.candidates.filter((c) => c.subject === subject && c.attempt === attempts).at(-1);
+    if (final) {
+      final.final = true;
+      await save(p);
+      return final;
+    }
+    throw err('复核返修没有产生可用结果。', 500);
+  }
+  async function runView(p: RecordState, u: User, subject: string, room?: Mark) {
+    return reviewEnabledFor(u.userId)
+      ? runViewStrict(p, u, subject, room)
+      : runViewLegacy(p, u, subject, room);
   }
   async function startWork(p: RecordState, u: User, phase: WorkPhase) {
     p.phase = phase;
@@ -546,6 +885,12 @@ export function designerPlanApi(
       }
       if (phase === 'bird') {
         const bird = await runView(p, u, birdName);
+        if (reviewEnabledFor(u.userId) && bird.review && bird.review.status !== 'pass') {
+          p.phase = 'decision';
+          p.message = '鸟瞰复核未通过，请人工确认或修改后再进入逐房出图。';
+          await save(p);
+          return;
+        }
         p.approved = bird.image;
         p.phase = 'rooms';
         p.message = '正在逐个空间出图';
@@ -699,7 +1044,7 @@ export function designerPlanApi(
       }
       if (
         req.method !== 'POST' ||
-        !['confirm', 'retry', 'adopt-edit'].includes(action)
+        !['confirm', 'retry', 'adopt-edit', 'approve', 'manual'].includes(action)
       )
         throw err('操作不存在。', 404);
       const b = await body(req);
@@ -714,7 +1059,7 @@ export function designerPlanApi(
         // We now own the only worker slot. Normalize the freshly read checkpoint too.
         interrupted(p);
         if (action === 'adopt-edit') {
-          if (!((p.phase === 'done' || p.phase === 'blocked') && !p.retryPhase))
+          if (!((['decision', 'done', 'blocked'].includes(p.phase)) && !p.retryPhase))
             throw err('请在出图结束后再修改。', 409);
           const current = finalOutputs(p, p.outputEdits).find((c) => c.image === b.image);
           if (!current) throw err('当前图片已变化，请重新打开后修改。', 409);
@@ -733,7 +1078,7 @@ export function designerPlanApi(
         } else if (action === 'retry') {
           if (p.phase !== 'blocked' || !p.retryPhase) throw err('当前没有可继续的步骤。', 409);
           await startWork(p, u, p.retryPhase);
-        } else {
+        } else if (action === 'confirm') {
           if (p.phase !== 'confirm' || !p.sheet) throw err('当前不能确认原图。', 409);
           const a = object(b.answers);
           for (const q of p.sheet.questions) {
@@ -748,6 +1093,29 @@ export function designerPlanApi(
           if (new Set(p.sheet.rooms.map((r) => r.label)).size !== p.sheet.rooms.length)
             throw err('请用方位区分重名空间。');
           await startWork(p, u, 'bird');
+        } else {
+          const bird = finalOutputs(p, p.outputEdits).find((c) => c.subject === birdName);
+          if (!bird || bird.subject !== birdName || bird.image !== b.image)
+            throw err('鸟瞰版本已变，请刷新后确认。', 409);
+          if (action === 'manual') {
+            if (p.phase !== 'decision') throw err('当前不在人工复核阶段。', 409);
+            const data = manualImage(b.replacement),
+              note = b.note ? text(b.note, 1000) : '设计师已核对并提交修改稿。',
+              imageId = randomUUID();
+            await writeFile(join(folder(p), imageId), data, { mode: 0o600 });
+            p.manualReview = {
+              base: bird.image,
+              image: imageId,
+              note,
+              reviewer: u.userId,
+              at: new Date().toISOString(),
+            };
+            p.approved = imageId;
+          } else {
+            if (p.phase !== 'decision') throw err('当前鸟瞰尚未进入确认阶段。', 409);
+            p.approved = bird.image;
+          }
+          await startWork(p, u, 'rooms');
         }
       } catch (e) {
         active.delete(id);
