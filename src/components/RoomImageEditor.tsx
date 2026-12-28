@@ -1,5 +1,4 @@
-import { hasStructureError, reviewLabel, type StructureReview } from '../features/designQuality/structureReview';
-import ImageReviewAdvice from './ImageReviewAdvice';
+import type { StructureReview } from '../features/designQuality/structureReview';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createId } from '../utils/id';
 import './RoomImageEditor.css';
@@ -178,8 +177,6 @@ export default function RoomImageEditor({ roomName, fineSelection=false, imageUr
         </div>
         <aside className="room-editor-side">
           {!candidate ? <><label className="room-editor-prompt" htmlFor="room-edit-instruction"><span>修改要求</span><textarea id="room-edit-instruction" value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={600} placeholder={adviceMode ? '修改建议已带入，可直接生成或补充你的要求。' : '例如：仅将圈选墙面改为低饱和雾霾蓝乳胶漆，保留家具、灯光和拍摄视角。'} /></label><small className="room-editor-guidance">{adviceMode ? '将结合当前效果图、原始户型图和全屋鸟瞰进行修改，无需圈涂。生成后请对比确认，原图不会自动替换。' : fineSelection ? '着色处是实际修改范围。要把门补成墙，请圈住整扇门和门框，外缘留少量相邻墙面。' : '仅修改画笔涂过的区域。'}</small><button type="button" className="room-editor-generate" onClick={() => void generate()} disabled={busy || !instruction.trim() || (!adviceMode && !strokes.some(stroke => stroke.mode !== 'erase'))}>{busy ? <><i />正在生成候选…</> : adviceMode ? '按建议生成候选' : '生成编辑候选'}</button></> : <><div className="room-editor-candidate-heading"><span>候选结果</span><strong>{candidate.instruction}</strong></div><div className="room-editor-candidate-actions"><button type="button" onClick={() => { setCandidate(null); setError(''); }} disabled={saving}>{adviceMode ? '调整要求重试' : '继续修改'}</button><button type="button" className="primary" onClick={() => void handleAdopt()} disabled={saving}>{saving ? '正在保存…' : '采用此版本'}</button></div></>}
-          {candidate && hasStructureError(candidate.review) && <p className="room-editor-guidance">AI 复核仍有修改建议，可查看后决定是否采用。</p>}
-          {candidate && <><p className="room-editor-guidance">{reviewLabel(candidate.review)} · 请对比原图后确认采用</p><ImageReviewAdvice key={candidate.id} name={roomName} review={candidate.review} /></>}
           {error && <p className="room-editor-error" role="alert">{error}</p>}
           {versions.length > 0 && <div className="room-editor-history"><h3>版本记录 <span>{versions.length}</span></h3>{[...versions].reverse().map((version) => { const isCurrent = version.id === currentVersionId; return <article key={version.id}><div><strong>{isCurrent ? '当前采用版本' : '历史版本'}</strong><small>{new Date(version.createdAt).toLocaleString('zh-CN')}</small>{version.instruction && <p>{version.instruction}</p>}</div>{!isCurrent && <button type="button" onClick={() => { setSaving(true); setError(''); void onRestore(version).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : '恢复版本失败。')).finally(() => setSaving(false)); }} disabled={saving || busy}>恢复</button>}</article>; })}</div>}
         </aside>
