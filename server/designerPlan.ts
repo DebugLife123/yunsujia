@@ -375,9 +375,14 @@ function restoreProject(p: RecordState) {
   // Projects saved before checkpoints still retain their source, room queue and candidates.
   if (p.phase === 'blocked' && !p.retryPhase && legacyTimeout.test(p.message))
     p.retryPhase = !p.sheet ? 'reading' : p.approved ? 'rooms' : 'bird';
-  if (['manual', 'approve'].includes(p.phase)) {
-    p.phase = 'decision';
-    p.message = '请确认鸟瞰后再进入逐房出图。';
+  if (['decision', 'manual', 'approve'].includes(p.phase)) {
+    const bird = p.candidates.find((c) => c.subject === birdName);
+    p.approved = p.approved || p.manualReview?.image || bird?.image;
+    if (bird) {
+      p.phase = 'blocked';
+      p.retryPhase = 'rooms';
+      p.message = '鸟瞰已就绪，可继续生成各空间。';
+    }
   }
   if (p.approved && p.sheet && p.phase === 'blocked' && !p.retryPhase && /^\d+ 个空间未通过复核/.test(p.message)) {
     const missing = designerRoomNames(p.sheet.rooms).some(name => !p.candidates.some(c => c.subject === name));
@@ -759,7 +764,7 @@ export function designerPlanApi(
         }
         generated = await image(p, c.image);
       } else {
-        p.message = `${subject} · ${n === 1 ? '生成中' : !last ? '正在重新取景' : '已定位偏差，局部返修中'}`;
+        p.message = `${subject} · ${n === 1 ? '生成中' : '处理中'}`;
         await save(p);
         try {
           generated = await billed(
@@ -801,7 +806,7 @@ export function designerPlanApi(
           attempt: n,
         };
         p.candidates.push(c);
-        p.message = `${subject} · 正在对照原图复核`;
+        p.message = `${subject} · 处理中`;
         await save(p);
       }
       let v: StructuredVerdict;
@@ -885,12 +890,6 @@ export function designerPlanApi(
       }
       if (phase === 'bird') {
         const bird = await runView(p, u, birdName);
-        if (reviewEnabledFor(u.userId) && bird.review && bird.review.status !== 'pass') {
-          p.phase = 'decision';
-          p.message = '鸟瞰复核未通过，请人工确认或修改后再进入逐房出图。';
-          await save(p);
-          return;
-        }
         p.approved = bird.image;
         p.phase = 'rooms';
         p.message = '正在逐个空间出图';

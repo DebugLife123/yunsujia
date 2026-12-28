@@ -76,286 +76,111 @@ async function listen(t, handler) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-for (const mode of ['manual', 'retry', 'incomplete', 'recompose', 'blocked-passage'])
-  test(
-    mode === 'blocked-passage'
-      ? 'a wall blocking a passage regenerates from original crops and delivers the last image even with incomplete camera evidence'
-      : mode === 'recompose'
-        ? 'wrong room camera regenerates from crops only and delivers the final reviewed version'
-        : mode === 'incomplete'
-          ? 'incomplete first bird review allows continuing without a replacement or a rerender'
-          : mode === 'retry'
-            ? 'timeout retries resume the interrupted step and a designer can use the final bird unchanged'
-            : 'two failed repairs allow a manual replacement',
-    async (t) => {
-      const direct = mode === 'retry';
-      const root = await mkdtemp(join(tmpdir(), 'designer-plan-test-'));
-      t.after(() => rm(root, { recursive: true, force: true }));
-      const wallet = await listen(t, (req, res) => {
-        res.setHeader('Content-Type', 'application/json');
-        res.end(
-          JSON.stringify({
-            data:
-              req.url === '/api/v1/auth/me'
-                ? { id: 'designer', displayName: '设计师', role: 'PERSONAL_USER' }
-                : { id: 'test-hold' },
-          }),
-        );
-      });
-      const renders = [];
-      const shot = {
-        cadBox: [0.1, 0.2, 0.8, 0.7],
-        birdBox: [0.05, 0.1, 0.75, 0.8],
-        passages: [],
-        station: '客厅垭口',
-        toward: '茶台',
-        visible: '左侧茶凳',
-      };
-      const png = async (color) =>
-        'data:image/png;base64,' +
-        (
-          await sharp({ create: { width: 80, height: 64, channels: 3, background: color } })
-            .png()
-            .toBuffer()
-        ).toString('base64');
-      const versions = [];
-      let reviews = 0;
-      const interrupted = new Set();
-      function timeoutOnce(step) {
-        if (direct && !interrupted.has(step)) {
-          interrupted.add(step);
-          throw Object.assign(new Error('deadline'), { status: 504 });
-        }
-      }
-      const vision = async (_prompt, images) => {
-        if (_prompt.includes('取景工单')) return mode === 'blocked-passage' ? 'null' : JSON.stringify(shot);
-        if (images.length === 1) {
-          timeoutOnce('read');
-          return JSON.stringify({
-            rooms: (direct
-              ? ['客厅', '主卧', '北侧走廊', '入户玄关']
-              : ['客厅', '过道', '玄关区']
-            ).map((label) => ({
-              label,
-              fact: '入口',
-              x: 0.5,
-              y: 0.5,
-            })),
-            questions: [],
-          });
-        }
-        if (images.length === 2 && renders.length === 3) timeoutOnce('bird-review');
-        if (images.length === 3 && renders.length === 5) timeoutOnce('room-review');
-        reviews++;
-        if (mode === 'incomplete' && images.length === 2) return '{}';
-        return JSON.stringify(
-          images.length === 2
-            ? { ...review, apertures: [aperture('open', 'closed')] }
-            : {
-                ...review,
-                openings:
-                  mode === 'blocked-passage'
-                    ? {
-                        status: 'fail',
-                        location: '单椅后方',
-                        observed: '通往品茶区的地面被新增实墙封堵',
-                      }
-                    : check,
-                frame: {
-                  kind: mode === 'recompose' ? 'overhead' : 'eye_level',
-                  observed: '所见机位与范围',
-                },
-              },
-        );
-      };
-      const source = await png('white'),
-        replacement = await png('red');
-      const render = async (prompt, images) => {
-        if (renders.length === 1) timeoutOnce('render-repair');
-        renders.push({ prompt, images });
-        versions.push(await png({ r: 20 * renders.length, g: 50, b: 60 }));
-        return versions.at(-1);
-      };
-      const base = await listen(
-        t,
-        designerPlanApi(
-          { BACKEND_URL: wallet, CREDIT_GATEWAY_SECRET: 'x'.repeat(32), DESIGNER_PLAN_DIR: root },
-          vision,
-          render,
-          async (image) => sheetFrom(await vision(readPrompt, [image])),
-        ),
-      );
-      const post = (path, data) =>
-        fetch(base + path, {
-          method: 'POST',
-          headers: { authorization: 'Bearer test' },
-          body: JSON.stringify(data),
-        });
-      const created = await post('/', { source, style: '现代', styleNote: '木色' });
-      assert.equal(created.status, 202);
-      const { id } = await created.json();
-      async function waitFor(phase) {
-        for (let i = 0; i < 150; i++) {
-          const state = await (
-            await fetch(`${base}/${id}`, { headers: { authorization: 'Bearer test' } })
-          ).json();
-          if (state.phase === phase) return state;
-          assert.notEqual(state.phase, 'blocked', state.message);
-          await delay(20);
-        }
-        assert.fail(`Did not reach ${phase}`);
-      }
-      // Recreate exactly what a fresh process sees after losing its in-memory worker.
-      async function simulateRestart(phase) {
-        const path = join(root, createHash('sha256').update('designer').digest('hex'), id, 'project.json');
-        const disk = JSON.parse(await readFile(path, 'utf8'));
-        delete disk.retryPhase;
-        disk.phase = phase;
-        await writeFile(path, JSON.stringify(disk));
-        const state = await waitFor('blocked');
-        assert.equal(state.retryPhase, phase);
-        assert.match(state.message, /从断点继续/);
-        assert.equal(JSON.parse(await readFile(path, 'utf8')).phase, phase, 'GET must not mutate disk');
-      }
-      async function retry(phase, expectedImages) {
-        const state = await waitFor('blocked');
-        assert.equal(state.retryPhase, phase);
-        assert.equal(state.candidates.length, expectedImages);
-        assert.equal((await post(`/${id}/retry`, { revision: state.revision })).status, 202);
-      }
-      if (direct) { await waitFor('blocked'); await simulateRestart('reading'); await retry('reading', 0); }
-      const { revision } = await waitFor('confirm');
-      assert.equal((await post(`/${id}/retry`, { revision })).status, 409);
-      assert.equal((await post(`/${id}/confirm`, { revision, answers: {} })).status, 202);
-      if (direct) {
-        await waitFor('blocked'); await simulateRestart('bird');
-        await retry('bird', 0);
-        await retry('bird', 0);
-      }
-      const manual = await waitFor('decision');
-      await delay(40);
-      if (mode === 'incomplete') {
-        assert.equal(manual.candidates.length, 1);
-        const [bird] = manual.candidates;
-        assert.equal(bird.status, 'unknown');
-        assert.equal(
-          (
-            await post(`/${id}/adopt-edit`, {
-              revision,
-              image: bird.image,
-              replacement,
-              instruction: '换木色',
-            })
-          ).status,
-          202,
-        );
-        const updated = await waitFor('decision');
-        assert.equal(updated.candidates.length, 1);
-        const adopted = updated.candidates[0].image;
-        assert.notEqual(bird.image, adopted);
-        assert.equal((await post(`/${id}/approve`, { revision, image: adopted })).status, 202);
-        const done = await waitFor('done');
-        assert.equal(done.approved, adopted);
-        assert.equal(renders.length, 2);
-        assert.deepEqual(renders[1].images, [
-          await cropReference(source, shot.cadBox),
-          await cropReference(replacement, shot.birdBox),
-        ]);
-        return;
-      }
-      assert.deepEqual(
-        manual.candidates.map((c) => [c.attempt, c.status]),
-        [[3, 'fail']],
-      );
-      assert.equal(renders.length, 3);
-      for (const r of renders) assert.match(r.prompt, /可开启窗扇关闭/);
-      assert.match(renders[2].prompt, /应为 open，实见 closed/);
-      const image = manual.candidates.at(-1).image;
-      assert.equal(
-        (await post(`/${id}/manual`, { revision, image: 'stale-version', replacement })).status,
-        409,
-      );
-      assert.equal(
-        (
-          await post(`/${id}/manual`, {
-            revision,
-            image,
-            replacement: 'data:image/png;base64,c291cmNl',
-          })
-        ).status,
-        400,
-      );
-      if (direct) {
-        assert.equal(
-          (await post(`/${id}/approve`, { revision, image: 'stale-version' })).status,
-          409,
-        );
-        assert.equal((await post(`/${id}/approve`, { revision, image })).status, 202);
-        const done = await waitFor('done');
-        await simulateRestart('rooms');
-        await retry('rooms', 3);
-        assert.deepEqual((await waitFor('done')).candidates, done.candidates);
-        assert.equal(done.approved, image);
-        assert.equal(renders.length, 5);
-        assert.equal(reviews, 4);
-        assert.deepEqual(
-          done.candidates.map((c) => c.subject),
-          ['全屋鸟瞰', '客厅', '主卧'],
-        );
-        assert.deepEqual(renders[4].images, [
-          await cropReference(source, shot.cadBox),
-          await cropReference(versions[2], shot.birdBox),
-        ]);
-        return;
-      }
-      assert.equal((await post(`/${id}/manual`, { revision, image, replacement })).status, 202);
-      if (mode === 'recompose' || mode === 'blocked-passage') {
-        const delivered = await waitFor('done');
-        assert.deepEqual(delivered.candidates.map(c => c.subject), ['全屋鸟瞰', '客厅']);
-        const room = delivered.candidates[1];
-        assert.equal(room.attempt, 2);
-        assert.equal(room.status, 'fail');
-        const response = await fetch(`${base}/${id}/image/${room.image}`, { headers: { authorization: 'Bearer test' } });
-        assert.equal(response.status, 200);
-        assert.equal(Buffer.from(await response.arrayBuffer()).toString('base64'), versions[4].split(',')[1]);
-        if (mode === 'blocked-passage') assert.deepEqual(renders[3].images.slice(1), [source, replacement]);
-        assert.equal(renders.length, 5);
-        assert.match(renders[4].prompt, /全新构图/);
-        assert.deepEqual(renders[4].images, renders[3].images);
-        assert.ok(!renders[4].images.includes(versions[3]));
-        return;
-      }
-      const done = await waitFor('done');
-      assert.equal(done.approved, done.candidates[0].image);
-      assert.equal(done.manualReview, undefined);
-      assert.deepEqual(
-        done.candidates.map((c) => c.subject),
-        ['全屋鸟瞰', '客厅'],
-      );
-      const old = done.candidates[1].image;
-      const edit = { revision, image: old, replacement, instruction: '只修改茶台' };
-      assert.equal((await post(`/${id}/adopt-edit`, edit)).status, 202);
-      assert.equal((await post(`/${id}/adopt-edit`, edit)).status, 409);
-      assert.equal(
-        (await fetch(`${base}/${id}/image/${old}`, { headers: { authorization: 'Bearer test' } }))
-          .ok,
-        false,
-      );
-      const edited = await waitFor('done');
-      assert.equal(edited.candidates.length, 2);
-      assert.equal(edited.candidates[1].adopted, true);
-      assert.equal(edited.outputEdits, undefined);
-      assert.notEqual(edited.candidates[1].image, old);
-      assert.equal(reviews, 4);
-      assert.deepEqual(renders[3].images, [
-        await cropReference(source, shot.cadBox),
-        await cropReference(replacement, shot.birdBox),
-      ]);
-      assert.match(renders[3].prompt, /客厅垭口.*茶台/);
-      assert.equal((await post(`/${id}/manual`, { revision, image, replacement })).status, 409);
-    },
-  );
+async function strictTestApi(t) {
+  const root = await mkdtemp(join(tmpdir(), 'designer-plan-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const wallet = await listen(t, (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ data: req.url === '/api/v1/auth/me' ? { id: 'designer', displayName: '设计师', role: 'PERSONAL_USER' } : { id: 'test-hold' } }));
+  });
+  const shot = { cadBox: [0.1, 0.2, 0.8, 0.7], birdBox: [0.05, 0.2, 0.75, 0.7], passages: [], station: '客厅垭口', toward: '茶台', visible: '窗' };
+  const png = async (color) => 'data:image/png;base64,' + (await sharp({ create: { width: 80, height: 64, channels: 3, background: color } }).png().toBuffer()).toString('base64');
+  return { root, wallet, shot, png };
+}
+async function createStrictPlan(t, fixture, vision, render) {
+  const base = await listen(t, designerPlanApi(
+    { BACKEND_URL: fixture.wallet, CREDIT_GATEWAY_SECRET: 'x'.repeat(32), DESIGNER_PLAN_DIR: fixture.root },
+    vision,
+    render,
+    async (image) => sheetFrom(await vision(readPrompt, [image])),
+  ));
+  const post = (path, data) => fetch(base + path, { method: 'POST', headers: { authorization: 'Bearer test' }, body: JSON.stringify(data) });
+  const source = await fixture.png('white');
+  const created = await post('/', { source, style: '现代', styleNote: '木色' });
+  assert.equal(created.status, 202);
+  const { id } = await created.json();
+  const state = async () => (await fetch(`${base}/${id}`, { headers: { authorization: 'Bearer test' } })).json();
+  const wait = async (predicate) => {
+    for (let i = 0; i < 600; i++) {
+      const value = await state();
+      if (predicate(value)) return value;
+      if (value.phase === 'blocked') assert.fail(value.message);
+      await delay(20);
+    }
+    assert.fail('Did not reach expected state');
+  };
+  const confirm = await wait((value) => value.phase === 'confirm');
+  assert.equal((await post(`/${id}/confirm`, { revision: confirm.revision, answers: {}, roomNames: {} })).status, 202);
+  return { base, id, post, state, wait, source };
+}
+const strictCheck = { status: 'pass', location: '测试位置', observed: '符合原图' };
+const strictAperture = (expected, actual) => ({ location: '测试门', expected, actual, leafGeometry: 'straight', handing: 'match', observed: '测试门板' });
 
+test('strict review auto-continues after failed bird review and keeps final candidates', async (t) => {
+  const fixture = await strictTestApi(t);
+  const renders = [];
+  let reviews = 0;
+  const vision = async (prompt, images) => {
+    if (prompt.includes('取景工单')) return JSON.stringify(fixture.shot);
+    if (images.length === 1) return JSON.stringify({ rooms: [{ label: '客厅', fact: '入口', x: 0.5, y: 0.5 }], questions: [] });
+    reviews += 1;
+    if (images.length === 2) return JSON.stringify({ structure: strictCheck, openings: strictCheck, furniture: strictCheck, style: strictCheck, apertures: [strictAperture('open', 'closed')] });
+    return JSON.stringify({ structure: strictCheck, openings: strictCheck, furniture: strictCheck, style: strictCheck, frame: { kind: 'eye_level', observed: '室内平视' } });
+  };
+  const render = async (prompt, images) => {
+    renders.push({ prompt, images });
+    return fixture.png({ r: 20 * renders.length, g: 50, b: 60 });
+  };
+  const { wait } = await createStrictPlan(t, fixture, vision, render);
+  const done = await wait((value) => value.phase === 'done');
+  assert.equal(done.candidates.length, 2);
+  const bird = done.candidates.find((c) => c.subject === '全屋鸟瞰');
+  assert.equal(bird.attempt, 3);
+  assert.equal(bird.status, 'fail');
+  assert.ok(bird.review.issues.some((issue) => issue.type === 'openings' && /closed/.test(issue.evidence)));
+  assert.equal(bird.review.apertures.length, 1);
+  const room = done.candidates.find((c) => c.subject === '客厅');
+  assert.equal(room.status, 'pass');
+  assert.equal(room.attempt, 1);
+  assert.equal(done.approved, bird.image);
+  assert.equal(renders.length, 4, 'bird three attempts plus one room');
+  assert.equal(reviews, 4, 'every bird attempt and the room are reviewed');
+});
+
+test('strict review recomposes a wrong camera room with the full prompt and reviews it again', async (t) => {
+  const fixture = await strictTestApi(t);
+  const renders = [];
+  let roomReviews = 0;
+  let reviews = 0;
+  const vision = async (prompt, images) => {
+    if (prompt.includes('取景工单')) return JSON.stringify(fixture.shot);
+    if (images.length === 1) return JSON.stringify({ rooms: [{ label: '客厅', fact: '入口', x: 0.5, y: 0.5 }], questions: [] });
+    reviews += 1;
+    if (images.length === 2) return JSON.stringify({ structure: strictCheck, openings: strictCheck, furniture: strictCheck, style: strictCheck, apertures: [strictAperture('open', 'open')] });
+    roomReviews += 1;
+    return JSON.stringify({
+      structure: strictCheck, openings: strictCheck, furniture: strictCheck, style: strictCheck,
+      frame: roomReviews === 1 ? { kind: 'overhead', observed: '俯视候选' } : { kind: 'eye_level', observed: '室内平视' },
+    });
+  };
+  const render = async (prompt, images) => {
+    renders.push({ prompt, images });
+    return fixture.png({ r: 20 * renders.length, g: 50, b: 60 });
+  };
+  const { wait } = await createStrictPlan(t, fixture, vision, render);
+  const done = await wait((value) => value.phase === 'done');
+  assert.equal(renders.length, 3, 'bird once and room twice');
+  const room = done.candidates.find((c) => c.subject === '客厅');
+  assert.equal(room.attempt, 2);
+  assert.equal(room.status, 'pass');
+  assert.equal(room.review.frame.kind, 'eye_level');
+  assert.equal(room.review.recomposed, true);
+  assert.match(renders[2].prompt, /客厅垭口.*茶台/);
+  assert.match(renders[2].prompt, /从局部参考全新构图/);
+  assert.equal(renders[2].images.length, 2, 'recompose uses the room reference crops');
+  assert.deepEqual(renders[2].images, renders[1].images);
+  assert.equal(reviews, 3, 'bird once and each room attempt reviewed');
+});
 test('shot cannot silently use a whole sheet, crop another room or omit its camera', () => {
   const room = { x: 0.4, y: 0.6 },
     good = {

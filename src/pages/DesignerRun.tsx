@@ -168,7 +168,7 @@ export default function DesignerRun({
           <p role="status">{p?.message || '正在读取项目…'}</p>
           {p && (
             <ol className="timeline">
-              {['识读原图', '生成并确认鸟瞰', '逐房出图', '整理全屋汇报'].map((label, i) => (
+              {['识读原图', '生成鸟瞰', '逐房出图', '整理全屋汇报'].map((label, i) => (
                 <li
                   key={label}
                   className={
@@ -302,7 +302,6 @@ export default function DesignerRun({
             selected={selected}
             select={subject => { select(subject); setMode('effect'); }}
             sending={sending}
-            act={act}
             reload={() => refresh((x) => x + 1)}
           />
         )
