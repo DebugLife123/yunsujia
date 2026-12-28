@@ -65,6 +65,11 @@ function GenerationJobStatus({ job, busy, retry, creditCost }: { job: StudioJob;
   </div>;
 }
 
+function latestUserTurn(messages: Message[]) {
+  const latest = messages.findLast((message) => message.who === 'user');
+  return latest ? [{ role: 'user' as const, content: latest.text }] : [];
+}
+
 function placeExistingResults(session: Session): Session {
   const messages = [...session.messages];
   let lastPosition = 0;
@@ -243,7 +248,7 @@ export default function StudioPreview({ archive = false }: { archive?: boolean }
     setInitialReplyPending((current) => ({ ...current, [target.id]: true }));
     setInitialReplyErrors((current) => { const next = { ...current }; delete next[target.id]; return next; });
     try {
-      const response = await sendAiStudioMessage(target.messages, target.brief);
+      const response = await sendAiStudioMessage(latestUserTurn(target.messages), target.brief);
       appendReply(target.id, response.reply);
     } catch (reason) {
       setInitialReplyErrors((current) => ({ ...current, [target.id]: reason instanceof Error ? reason.message : '对话模型请求失败。' }));
@@ -459,7 +464,7 @@ function Chat({
     setReplying(true);
     setFailedReply(null);
     try {
-      const response = await sendAiStudioMessage(next.messages, next.brief);
+      const response = await sendAiStudioMessage(latestUserTurn(next.messages), next.brief);
       appendReply(response.reply);
     } catch (reason) {
       setFailedReply({ turn: next, error: reason instanceof Error ? reason.message : '对话模型请求失败。' });

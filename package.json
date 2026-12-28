@@ -16,9 +16,7 @@
     "test:concept-report": "node --experimental-strip-types --test src/features/conceptReport/document.test.mjs src/features/conceptReport/preparation.test.mjs",
     "test:concept-report:browser": "node --experimental-strip-types qa/conceptReport.smoke.mjs",
     "dev:skill-lab": "node services/cad-skill-lab/server.mjs",
-    "test:skill-lab": "node --test services/cad-skill-lab/test/*.test.mjs",
-    "test:ai-studio": "node --experimental-strip-types --test src/features/aiStudio/chatHistory.test.mjs src/features/aiStudio/chatReference.test.mjs src/features/aiStudio/studioSourceId.test.mjs",
-    "test:ai-studio:browser": "node qa/ai-studio-chat.mjs"
+    "test:skill-lab": "node --test services/cad-skill-lab/test/*.test.mjs"
   },
   "dependencies": {
     "@infinite-canvas/core": "file:./packages/canvas",

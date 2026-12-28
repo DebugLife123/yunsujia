@@ -161,7 +161,7 @@ export function StudioComposer({ text, setText, input, sendChat, generate, conve
         </div>
         <div className="ais-launch-end">
           <span>{text.length} / 800</span>
-          <button type="button" className="ais-launch-send" aria-label="发送对话" title="发送对话" disabled={submitting || uploading} onClick={() => {
+          <button type="button" className="ais-launch-send" aria-label="发送对话" title="发送对话" disabled={submitting} onClick={() => {
             if (validateText()) sendChat(text, generation, referenceImage);
           }}>
             <ArrowUp size={18} />
