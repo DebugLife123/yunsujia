@@ -53,6 +53,11 @@ import AdminSaasPlansPage from './pages/AdminSaasPlansPage';
 import AdminResellersPage from './pages/AdminResellersPage';
 import SalesLeadsPage from './pages/SalesLeadsPage';
 import ResellerContractsPage from './pages/ResellerContractsPage';
+import ResellerPortalLayout from './components/ResellerPortalLayout';
+import ResellerRevenuePage from './pages/ResellerRevenuePage';
+import ResellerExitPage from './pages/ResellerExitPage';
+import CityManagementPage from './pages/CityManagementPage';
+import ResellerCityRecommendationsPage from './pages/ResellerCityRecommendationsPage';
 import ResellerPage from './pages/ResellerPage';
 import ResellerLoginPage from './pages/ResellerLoginPage';
 import { appSurface } from './services/portalLinks';
@@ -109,7 +114,17 @@ function App() {
         <main className="app-main">
           <Routes>
             <Route path="/reseller/login" element={isAuthenticated && role === 'reseller' ? <Navigate to="/reseller" replace /> : <ResellerLoginPage />} />
-            <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPage /></RoleRoute>} />
+            <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPortalLayout /></RoleRoute>}>
+              <Route index element={<ResellerPage />} />
+              <Route path="contracts" element={<ResellerContractsPage />} />
+              <Route path="revenue" element={<ResellerRevenuePage />} />
+              <Route path="exit" element={<ResellerExitPage />} />
+              <Route path="city-management" element={<CityManagementPage />} />
+              <Route path="city-recommendations" element={<ResellerCityRecommendationsPage />} />
+              <Route path="leads" element={<SalesLeadsPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+            </Route>
             <Route path="*" element={<Navigate to={isAuthenticated && role === 'reseller' ? '/reseller' : '/reseller/login'} replace />} />
           </Routes>
         </main>
@@ -134,7 +149,19 @@ function App() {
           <Route path="/admin/resellers/leads" element={<AdminRoute><SalesLeadsPage admin /></AdminRoute>} />
           <Route path="/admin/resellers/contracts" element={<AdminRoute><ResellerContractsPage admin /></AdminRoute>} />
           <Route path="/reseller/login" element={isAuthenticated ? <Navigate to={role === 'reseller' ? '/reseller' : '/'} replace /> : <ResellerLoginPage />} />
-          <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPage /></RoleRoute>} />
+          <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPortalLayout /></RoleRoute>}>
+            <Route index element={<ResellerPage />} />
+            <Route path="contracts" element={<ResellerContractsPage />} />
+            <Route path="revenue" element={<ResellerRevenuePage />} />
+            <Route path="exit" element={<ResellerExitPage />} />
+            <Route path="city-management" element={<CityManagementPage />} />
+            <Route path="city-recommendations" element={<ResellerCityRecommendationsPage />} />
+            <Route path="leads" element={<SalesLeadsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+          </Route>
+          <Route path="/admin/resellers/exits" element={<AdminRoute><ResellerExitPage admin /></AdminRoute>} />
+          <Route path="/admin/resellers/city-proposals" element={<AdminRoute><CityManagementPage admin /></AdminRoute>} />
           <Route path="/login" element={isAuthenticated ? <Navigate to={safeLoginDestination(new URLSearchParams(location.search).get('next')) || (role === 'business' ? '/business' : role === 'admin' ? '/admin' : role === 'reseller' ? '/reseller' : '/')} replace /> : <LoginPage />} />
           <Route path="/login/demo" element={isAuthenticated ? <Navigate to={safeLoginDestination(new URLSearchParams(location.search).get('next')) || '/'} replace /> : <DemoLoginPage />} />
           <Route path="/admin/login" element={isAuthenticated ? <Navigate to={role === 'admin' ? '/admin' : role === 'business' ? '/business' : '/'} replace /> : <AdminLoginPage />} />

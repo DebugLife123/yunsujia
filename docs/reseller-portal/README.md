@@ -88,6 +88,23 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：代理门户前端
+
+- 移植 `ResellerPortalLayout`、`ResellerPage`、`ResellerRevenuePage`、`ResellerExitPage`、`ResellerInitialPasswordPage`、`ResellerPromotion`、`ResellerCompanyFollowUps`、`ResellerCompanyRenewals`、`ResellerCityRecommendationsPage`、`CityManagementPage`。
+- 移植 `MonthlyPerformance`、`RenewalTrends`、`CityResellerRecommendationList`、`AuthPageLayout` 及相关服务和样式。
+- 增加 `ApiRequestError`，在 API 失败时携带状态码和后端业务码。
+- 代理端路由增加：
+  - `/reseller/contracts`
+  - `/reseller/revenue`
+  - `/reseller/exit`
+  - `/reseller/city-management`
+  - `/reseller/city-recommendations`
+  - `/reseller/leads`
+  - `/reseller/notifications`
+  - `/reseller/profile`
+- 补充前端依赖 `write-excel-file`、`@noble/hashes`。
+- 前端 `tsc`、`npm run build`、`npm run build:reseller` 通过。
+
 ### 2026-12-29：管理端代理管理新页面
 
 - 移植 `AdminResellersPage`、`AdminResellerTerritory`、`AdminResellerSettlements`、`ServiceAssignments`、`PromotionPerformance`、`ProvinceAffiliationPreview`、`SettlementReceiptAction`、`SettlementDisputes`。

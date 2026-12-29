@@ -8,6 +8,18 @@ export interface AuthUser {
   accountType: AccountType;
   companyId: string | null;
   role: string;
+  passwordChangeRequired?: boolean;
+}
+
+export class ApiRequestError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
 
 export interface AuthSession {
@@ -98,7 +110,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     throw new Error('无法连接服务，请确认后端已启动。');
   }
   const payload = await readApiEnvelope<T>(response);
-  if (!response.ok) throw new Error(payload?.message || `请求失败（${response.status}）`);
+  if (!response.ok) throw new ApiRequestError(payload?.message || `请求失败（${response.status}）`, response.status, payload?.code);
   if (!payload) throw new Error('服务返回了无法识别的响应，请稍后重试。');
   return payload.data;
 }

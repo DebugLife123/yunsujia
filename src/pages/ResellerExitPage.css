@@ -1,0 +1,14 @@
+.exit-case { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; }
+.reseller-content .exit-case { margin-top:18px; }
+.exit-case a { color:var(--accent); text-underline-offset:4px; }
+.exit-ledger { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(134px,100%),1fr)); background:#f2f7fc; padding:16px; border-radius:8px; color:var(--muted); }
+.exit-ledger strong { display:block; color:var(--ink); font-size:19px; }
+.exit-ledger div:nth-child(3) strong { color:var(--teal); }
+.exit-case .exit-counts { column-gap:28px; row-gap:0; margin-top:8px; }
+.exit-counts div,.exit-preview > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px; padding:6px 0; border-bottom:1px solid var(--line); }
+.exit-preview { max-height:320px; overflow:auto; }
+.exit-preview strong { color:var(--teal); }
+.exit-case article { padding-block:14px; border-bottom:1px solid var(--line); }
+.exit-case article time { margin-left:auto; color:var(--muted); font-size:13px; }
+.exit-case textarea { resize:vertical; }
+.exit-case .rc-tools:last-child { margin-bottom:0; }

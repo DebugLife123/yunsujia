@@ -1,0 +1,42 @@
+.city-recommendation-layout {
+  --recommendation-border: var(--admin-line, var(--color-border-light, #e5e7eb));
+  --recommendation-muted: var(--admin-text-2, #646a65);
+}
+.city-recommendation-layout > h1 { margin: 0 0 8px; }
+.city-recommendation-layout > p { color: var(--recommendation-muted); }
+.admin-page .city-recommendation-layout { width: min(1160px, 100%); margin-inline: auto; padding: 12px 24px 36px; }
+.city-recommendation-panel { padding: 18px; border: 1px solid var(--recommendation-border); border-radius: 10px; background: #fff; }
+.city-recommendation-panel > h2 { margin: 0 0 12px; font-size: 17px; }
+.city-recommendation-form { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.city-recommendation-form label { display: grid; align-content: start; gap: 6px; min-width: 0; font-size: 13px; }
+.city-recommendation-form :is(input, select, textarea), .city-recommendation-filter select {
+  width: 100%; min-width: 0; min-height: 39px; padding: 8px 10px; font: inherit; color: inherit;
+  background: #fff; border: 1px solid var(--recommendation-border); border-radius: 6px;
+}
+.city-recommendation-form textarea { min-height: 74px; resize: vertical; }
+.city-recommendation-form > :is(.city-recommendation-wide, .city-recommendation-actions) { grid-column: 1 / -1; }
+.city-recommendation-actions, .city-recommendation-pagination, .city-recommendation-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.city-recommendation-pagination { margin-top: 14px; }
+.city-recommendation-filter { margin: 16px 0; }
+.city-recommendation-filter select { width: auto; }
+.city-recommendation-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.city-recommendation-record { padding: 14px 16px; border: 1px solid var(--recommendation-border); border-left-width: 3px; border-radius: 7px; background: #fff; overflow-wrap: anywhere; }
+.city-recommendation-record > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.city-recommendation-record h3 { margin: 0 0 5px; font-size: 16px; }
+.city-recommendation-record p, .city-recommendation-empty { margin: 0; color: var(--recommendation-muted); font-size: 13px; }
+.city-recommendation-record dl { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 12px 0; font-size: 13px; }
+.city-recommendation-record dt { color: var(--recommendation-muted); }
+.city-recommendation-record dd { margin: 4px 0 0; }
+.city-recommendation-status { flex: none; padding: 4px 8px; border-radius: 5px; background: #f8efda; color: #755116; font-size: 12px; }
+.city-recommendation-status[data-status='APPROVED'] { background: #edf4ff; color: #214e86; }
+.city-recommendation-status[data-status='ACTIVATED'] { background: #eaf4ee; color: #236745; }
+.city-recommendation-status[data-status='REJECTED'] { background: #f8ecec; color: #8c3737; }
+.city-recommendation-note { white-space: pre-wrap; }
+.city-recommendation-note + .city-recommendation-note, .city-recommendation-record > .city-recommendation-actions, .city-recommendation-record > form { margin-top: 12px; }
+.city-recommendation-note strong { margin-right: 10px; }
+.city-recommendation-error { color: #9a3131 !important; }
+@media (max-width: 560px) {
+  .admin-page .city-recommendation-layout { padding-inline: 14px; }
+  .city-recommendation-form { grid-template-columns: minmax(0, 1fr); }
+  .city-recommendation-record > header { flex-wrap: wrap; }
+}

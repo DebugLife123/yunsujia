@@ -1,0 +1,34 @@
+.ops-export, .ops-action, .monthly-download, .goal-dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ops-export { justify-content: space-between; margin-top: 14px; color: var(--admin-text-2); font-size: 13px; }
+.ops-action { flex-direction: column; gap: 5px; }
+.ops-sheet .goal-caption { white-space: nowrap; font-size: 12px; color: #516580; }
+.ops-sheet .goal-caption[data-done=true] { color: #067459; }
+.monthly-download button.reseller-button, .goal-dialog footer button {
+  border: 1px solid #c9d9ed; padding: 8px 13px; font-size: 13px; font-weight: 600; color: #1657b9;
+  background: #f5f9ff; border-radius: 7px; white-space: nowrap; cursor: pointer;
+}
+.monthly-download button:disabled, .goal-dialog button:disabled { cursor: default; opacity: .6; }
+.monthly-download [role=alert], .goal-dialog [role=alert] { color: #ae3030; max-width: 290px; }
+.goal-dialog { position: fixed; inset: 0; margin: auto; width: min(430px, 94vw); padding: 24px; box-sizing: border-box; border: 0; border-radius: 14px; background: #fff; color: #203550; }
+.goal-dialog::backdrop { background: #15284569; }
+.goal-dialog form { display: grid; gap: 16px; }
+.goal-dialog h2 { font-size: 20px; }
+.goal-dialog p { overflow-wrap: anywhere; font-size: 13px; line-height: 1.6; }
+.goal-dialog label { display: grid; grid-template-columns: 80px 1fr 16px; align-items: center; gap: 10px; }
+.goal-dialog input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #ccd7e9; border-radius: 6px; padding: 9px 12px; }
+.goal-dialog footer { justify-content: flex-end; }
+.goal-dialog footer button[type=submit] { background: #235fce; color: #fff; border-color: #235fce; }
+.goal-progress { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 4px var(--reseller-panel-inset) 20px; gap: 22px; font-variant-numeric: tabular-nums; }
+.goal-progress > div { display: grid; align-content: start; gap: 6px; }
+.goal-progress span, .goal-progress small { color: #596b83; font-size: 13px; }
+.goal-progress strong { font-size: 22px; }
+.goal-progress progress { height: 8px; width: 100%; accent-color: #2769d7; }
+@container reseller (max-width: 640px) {
+  .goal-progress { grid-template-columns: 1fr; gap: 16px; }
+  .goal-progress > div { grid-template-columns: 1fr auto; align-items: center; }
+  .goal-progress strong { font-size: 18px; text-align: right; }
+  .goal-progress span:last-child { text-align: right; }
+  .goal-progress progress { min-width: 0; }
+  .goal-panel .reseller-panel-header { flex-wrap: wrap; }
+}
+@media (max-width: 720px) { .ops-action { flex-direction: row; } }

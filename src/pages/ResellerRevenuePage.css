@@ -1,0 +1,48 @@
+.reseller-revenue .reseller-page-heading p,
+.reseller-revenue-hint { margin: 7px 0 0; color: var(--color-text-secondary); font-size: 13px; }
+
+.reseller-revenue-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 0 var(--reseller-panel-inset) 16px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.reseller-revenue-summary > div { padding: 14px; }
+.reseller-revenue-summary > div:first-child { border-inline-start: 3px solid var(--color-primary); background: #eef4ff; }
+.reseller-revenue-summary dt { color: var(--color-text-secondary); font-size: 12px; }
+.reseller-revenue-summary dd { margin: 5px 0 0; font: 700 clamp(18px, 3vw, 27px)/1.2 var(--font-display); overflow-wrap: anywhere; }
+.reseller-revenue-hint { margin: 0 var(--reseller-panel-inset) 13px; }
+.reseller-revenue-scroll { overflow: auto; }
+.reseller-revenue-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.reseller-revenue-table :is(th, td) { padding: 11px 14px; border-top: 1px solid var(--color-border-light); text-align: left; white-space: nowrap; }
+.reseller-revenue-table tr > :first-child { padding-inline-start: var(--reseller-panel-inset); }
+.reseller-revenue-table thead { background: var(--color-bg); color: var(--color-text-secondary); font-size: 12px; }
+.reseller-revenue-table tbody th { font-weight: 600; }
+.reseller-revenue-table small { display: block; margin-top: 3px; color: var(--color-text-secondary); font-size: 11px; font-weight: 400; }
+.reseller-revenue-net { color: var(--color-primary-dark); font-weight: 700; }
+.reseller-revenue-net[data-negative] { color: #983c35; }
+.reseller-revenue-ranking { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 5px 26px; padding: 0 24px 15px 40px; }
+.reseller-revenue-ranking li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--color-border-light); }
+.reseller-revenue-ranking strong { font-variant-numeric: tabular-nums; }
+.reseller-revenue-history { padding: 12px 16px; }
+.reseller-revenue-history summary { width: fit-content; cursor: pointer; }
+
+.withdrawal-panel .reseller-panel-header { flex-wrap: wrap; }
+.withdrawal-panel .reseller-revenue-history { padding: 0 var(--reseller-panel-inset) 16px; }
+.withdrawal-line { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-border-light); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.withdrawal-line time { color: var(--color-text-secondary); }
+.withdrawal-line strong { color: var(--color-primary-dark); }
+
+.reseller-revenue .reseller-toolbar { flex-wrap: wrap; }
+.statement-export { margin-inline-start: auto; display: grid; gap: 5px; }
+.statement-export [role=alert] { color: #a23732; max-width: 320px; font-size: 13px; }
+.withdrawal-progress { display: flex; flex-wrap: wrap; gap: 9px 18px; align-items: center; justify-content: space-between; padding: 0 var(--reseller-panel-inset) 16px; font-size: 14px; }
+.withdrawal-progress span { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.withdrawal-progress progress { width: 100%; height: 8px; accent-color: var(--color-primary); }
+.payout-change summary { color: var(--color-primary-dark); cursor: pointer; }
+.payout-change[open] { width: 100%; }
+.payout-change form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 12px; margin-top: 12px; align-items: end; }
+.payout-change form p { grid-column: 1 / -1; margin: 0; color: var(--color-text-secondary); }
+.payout-change label { display: grid; gap: 6px; }
+.payout-change input { min-width: 0; padding: 9px 10px; border-radius: 8px; border: 1px solid #ced9d4; font: inherit; }
+.reseller-revenue-table a, .withdrawal-line a { color: var(--color-primary-dark); text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .statement-export { width: 100%; }
+  .reseller-revenue .reseller-toolbar label { flex: 1; min-width: 128px; }
+  .reseller-revenue .reseller-toolbar :is(input,select) { min-width: 0; width: 100%; }
+}
