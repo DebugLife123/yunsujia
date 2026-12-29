@@ -1,0 +1,36 @@
+.saas-region-field { min-width: 0; }
+
+.saas-region-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-line-strong, #d8dce6);
+  border-radius: var(--admin-radius-control, 8px);
+  background: #fff;
+  color: var(--admin-text, #333b4c);
+  font: inherit;
+}
+
+.saas-region-field select:focus-visible {
+  outline: 2px solid var(--admin-primary, #8c7ae1);
+  outline-offset: 1px;
+}
+
+.saas-region-status {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.saas-region-status button {
+  padding: 4px 8px;
+  border: 1px solid var(--admin-line-strong, #d8dce6);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--admin-primary, #54439a);
+  cursor: pointer;
+}
