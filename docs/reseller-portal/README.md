@@ -88,6 +88,19 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：收益结算服务
+
+- 移植 `SaasSettlementService` 和 `SettlementChanges`。
+- 结算能力包括：
+  - 月度结算批次生成和恢复
+  - 结算工作区与代理账单
+  - 结算明细、汇总和财务报表
+  - 提现申请与审核
+  - 支付登记、账户变更、付款更正
+  - 结算相关变更申请处理
+  - 结算争议提交与处理
+- 后端 `mvn -DskipTests package` 已通过。
+
 ### 2026-12-29：城市管理与区域审核模块
 
 - 移植 `CityManagementService` 和 `CityManagementController`。
