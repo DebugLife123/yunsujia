@@ -87,3 +87,13 @@ main 分支，迁移编号至 V184
 - 移植 `ResellerContractService`、`ResellerContractFiles`、`ResellerContractController`。
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
+
+### 2026-12-29：城市管理与区域审核模块
+
+- 移植 `CityManagementService` 和 `CityManagementController`。
+  - 代理端：城市管理看板、创建沟通、反馈。
+  - 管理端：城市提案列表、审核。
+- 移植 `ResellerTerritoryReviewService` 和新增 `ResellerTerritoryController`。
+  - 区域待审核列表、冲突处理。
+  - 代理区域查询、新增、终止、整体设置。
+- 后端 `mvn -DskipTests package` 已通过。
