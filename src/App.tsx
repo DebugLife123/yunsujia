@@ -53,6 +53,7 @@ import AdminSaasPlansPage from './pages/AdminSaasPlansPage';
 import AdminResellersPage from './pages/AdminResellersPage';
 import ResellerPage from './pages/ResellerPage';
 import ResellerLoginPage from './pages/ResellerLoginPage';
+import { appSurface } from './services/portalLinks';
 
 function RoleRoute({ role, children }: { role: 'consumer' | 'business' | 'reseller'; children: ReactNode }) {
   const currentRole = useAppStore((state) => state.role);
@@ -99,6 +100,20 @@ function App() {
   useEffect(() => {
     if (isAuthenticated && role !== 'admin' && role !== 'reseller') void loadProjects();
   }, [isAuthenticated, loadProjects, role]);
+
+  if (appSurface === 'reseller') {
+    return (
+      <div className={`app reseller-app ${!isAuthenticated ? 'auth-app' : ''}`}>
+        <main className="app-main">
+          <Routes>
+            <Route path="/reseller/login" element={isAuthenticated && role === 'reseller' ? <Navigate to="/reseller" replace /> : <ResellerLoginPage />} />
+            <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPage /></RoleRoute>} />
+            <Route path="*" element={<Navigate to={isAuthenticated && role === 'reseller' ? '/reseller' : '/reseller/login'} replace />} />
+          </Routes>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className={`app ${!isAuthenticated && !isPublicDisplay ? 'auth-app' : ''} ${role === 'admin' ? 'admin-app' : ''} ${(isAuthenticated && role === 'consumer') || isPublicDisplay ? 'consumer-app' : ''}`}>

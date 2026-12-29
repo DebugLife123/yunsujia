@@ -124,6 +124,28 @@ services:
       retries: 3
       start_period: 10s
 
+  reseller-decoration:
+    build:
+      context: .
+      dockerfile: Dockerfile.reseller
+    image: ${RESELLER_IMAGE:-wyx-decoration-reseller:local}
+    ports:
+      - "127.0.0.1:4277:4173"
+    environment:
+      BACKEND_URL: http://backend:8080
+      CREDIT_GATEWAY_SECRET: ${CREDIT_GATEWAY_SECRET:-}
+      VITE_USER_ORIGIN: ${VITE_USER_ORIGIN:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 volumes:
   decoration-postgres-data:
   decoration-upload-data:

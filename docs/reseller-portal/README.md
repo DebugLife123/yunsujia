@@ -43,3 +43,13 @@ main 分支，迁移编号至 V184
 - 既有用户/管理员登录路径不受影响。
 - 前端代理登录页改用独立代理登录接口。
 - 本地通过前端类型检查、后端 Maven 打包。
+
+### 2026-12-29：代理端独立构建与路由隔离
+
+- 新增 `VITE_APP_SURFACE=reseller` 模式。
+- 新增 `npm run build:reseller`，输出 `dist/reseller`，代理端 bundle 不再包含用户端页面。
+- 新增 `portalLinks` 管理用户端/代理端登录跳转。
+- 新增 `Dockerfile.reseller` 和本地 compose 的 `reseller-decoration` 服务（127.0.0.1:4277）。
+- 代理端只开放 `/reseller/login`、`/reseller` 和 API 代理。
+- 本地验证：`/` 自动进入代理登录页，用户端与代理端入口分离。
+- 注意：`.env.reseller` 必须保存为无 BOM 的 UTF-8，否则 Vite 不会加载 `VITE_APP_SURFACE`。

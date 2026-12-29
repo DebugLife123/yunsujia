@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { authRequest, type AuthSession } from '../services/authSession';
 import { useAppStore } from '../stores/appStore';
+import { portalLoginUrl } from '../services/portalLinks';
 import './AdminLoginPage.css';
 
 export default function ResellerLoginPage() {
@@ -45,7 +46,7 @@ export default function ResellerLoginPage() {
           {error && <p className="admin-login-error" role="alert">{error}</p>}
           <button type="submit" disabled={pending}><span>{pending ? '正在验证' : '进入代理工作台'}</span><b>↗</b></button>
         </form>
-        <div className="admin-login-foot"><span>代理企业数据由平台分配</span><button type="button" onClick={() => navigate('/login')}>返回用户登录</button></div>
+        <div className="admin-login-foot"><span>代理企业数据由平台分配</span><button type="button" onClick={() => window.location.assign(portalLoginUrl('user'))}>返回用户登录</button></div>
       </section>
       <aside className="admin-login-aside"><span className="admin-login-aside-label">云速佳 / PARTNER</span><strong>服务每一家<br /><em>值得信赖的企业。</em></strong><div className="admin-login-aside-line"><span /> <small>PARTNER OPERATIONS</small></div></aside>
     </main>
