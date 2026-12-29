@@ -110,7 +110,7 @@ export function StudioComposer({ text, setText, input, sendChat, generate, conve
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
             e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
+            if (!uploading && !submitting && validateText()) sendChat(text, generation, referenceImage);
           }
         }}
       />

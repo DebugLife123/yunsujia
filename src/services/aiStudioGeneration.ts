@@ -32,7 +32,7 @@ export async function getAiStudioPublicModels() {
   return result;
 }
 
-async function inlineReferenceImage(referenceImage?: ReferenceImage) {
+export async function inlineReferenceImage(referenceImage?: ReferenceImage) {
   if (!referenceImage) return null;
   if (referenceImage.url.startsWith('data:image/')) return referenceImage.url;
 

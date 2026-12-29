@@ -32,7 +32,8 @@ public class AiStudioChatController {
     public record ChatRequest(@NotEmpty @Size(max = 30) List<@Valid ChatMessage> messages,
                               @NotNull @Valid DesignBrief brief) { }
     public record ChatMessage(@NotBlank @Size(max = 12) String role,
-                              @NotBlank @Size(max = 4000) String content) { }
+                              @NotBlank @Size(max = 4000) String content,
+                              @Size(max = 15_000_000) String image) { }
     public record DesignBrief(@Size(max = 80) String space, @Size(max = 80) String style,
                               @Size(max = 80) String mood, @Size(max = 1200) String notes) { }
     public record ChatResponse(String reply) { }
