@@ -1,0 +1,116 @@
+.revenue-policy-page {
+  --revenue-headquarters: #2563eb;
+  --revenue-province: #087e77;
+  --revenue-city: #a36419;
+}
+
+.revenue-policy-columns {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.revenue-policy-panel {
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 26px);
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+}
+
+.revenue-policy-panel header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.revenue-policy-panel h2 { margin: 0; font-size: 19px; }
+.revenue-policy-panel h3 { margin: 0; font-size: 14px; }
+.revenue-policy-panel p { margin: 8px 0 0; color: var(--admin-text-2); font-size: 13px; line-height: 1.65; }
+.revenue-policy-page .admin-error, .revenue-policy-notice { margin: 0 0 16px; }
+.revenue-policy-notice { padding: 10px 14px; border-radius: 8px; background: #eaf8f0; color: #16603c; font-size: 13px; }
+
+.revenue-policy-distribution { display: grid; gap: 17px; margin-top: 17px; }
+.revenue-policy-bar { display: flex; height: 9px; margin: 8px 0; overflow: hidden; border-radius: 8px; background: #edf0f5; }
+.revenue-policy-bar span { flex-basis: 0; }
+.revenue-policy-page .headquarters { --share-color: var(--revenue-headquarters); }
+.revenue-policy-page .province { --share-color: var(--revenue-province); }
+.revenue-policy-page .city { --share-color: var(--revenue-city); }
+.revenue-policy-bar span, .revenue-policy-legend dt::before { background: var(--share-color); }
+.revenue-policy-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+.revenue-policy-legend div { display: flex; align-items: baseline; gap: 5px; font-size: 13px; }
+.revenue-policy-legend dt::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; }
+.revenue-policy-legend dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.revenue-policy-baseline { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--admin-line); }
+.revenue-policy-baseline dl { display: grid; gap: 10px; margin: 12px 0 0; font-size: 13px; }
+.revenue-policy-baseline dl > div { display: grid; grid-template-columns: minmax(95px, auto) 1fr; gap: 8px; }
+.revenue-policy-baseline dt { color: var(--admin-text-2); }
+.revenue-policy-baseline dd { margin: 0; }
+
+.revenue-policy-panel fieldset { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+.revenue-policy-panel legend { margin-bottom: 9px; padding: 0; font-size: 14px; font-weight: 700; }
+.revenue-policy-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.revenue-policy-fields label, .revenue-policy-note { display: grid; align-content: start; gap: 6px; font-size: 13px; }
+.revenue-policy-fields label span { display: flex; align-items: center; gap: 5px; }
+.revenue-policy-fields input, .revenue-policy-note textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-line-2, #d8e0ea);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.revenue-policy-preview { margin-top: 16px; padding: 13px; background: #f6f8fc; border-radius: 9px; }
+.revenue-policy-preview .revenue-policy-distribution { margin-top: 10px; }
+.revenue-policy-panel .revenue-policy-validation { color: #9f3537; }
+.revenue-policy-note { margin-top: 16px; }
+.revenue-policy-note textarea { resize: vertical; }
+.revenue-policy-confirm { display: flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 13px; }
+.revenue-policy-confirm input { width: 16px; height: 16px; accent-color: var(--admin-primary); }
+.revenue-policy-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.revenue-policy-publish {
+  min-height: 38px;
+  padding: 0 14px;
+  color: #fff;
+  background: var(--admin-primary);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.revenue-policy-page button:disabled { opacity: .55; cursor: default; }
+.revenue-policy-page :is(button, input, textarea, summary):focus-visible { outline: 2px solid var(--admin-primary); outline-offset: 2px; }
+
+.revenue-policy-history { margin-top: 18px; }
+.revenue-policy-history ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.revenue-policy-history li { padding: 12px 0; border-top: 1px solid var(--admin-line); }
+.revenue-policy-history li:last-child { padding-bottom: 0; }
+.revenue-policy-history summary { cursor: pointer; font-size: 13px; }
+.revenue-policy-history summary strong { margin-right: 9px; }
+.revenue-policy-history time { margin-left: 10px; color: var(--admin-text-2); }
+.revenue-policy-history .revenue-policy-distribution { max-width: 520px; }
+.revenue-policy-history-note { overflow-wrap: anywhere; white-space: pre-wrap; }
+.revenue-policy-plan { margin-top: 18px; }
+.revenue-policy-plan ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; margin: 18px 0 0; padding-left: 20px; }
+.revenue-policy-plan li { padding-left: 4px; }
+.revenue-policy-plan li::marker { color: var(--admin-primary); font-weight: 700; }
+.revenue-policy-plan li strong, .revenue-policy-plan li span { display: block; }
+.revenue-policy-plan li strong { font-size: 14px; }
+.revenue-policy-plan li span { margin-top: 5px; color: var(--admin-text-2); font-size: 13px; line-height: 1.65; }
+.revenue-policy-open-items { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--admin-line); }
+.revenue-policy-open-items h3 { color: #8a6116; }
+
+@media (max-width: 1050px) { .revenue-policy-columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .revenue-policy-fields { grid-template-columns: minmax(0, 1fr); }
+  .revenue-policy-baseline dl > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .revenue-policy-history time { display: block; margin: 5px 0 0; }
+  .revenue-policy-plan ol { grid-template-columns: minmax(0, 1fr); }
+}

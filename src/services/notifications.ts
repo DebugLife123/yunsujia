@@ -12,14 +12,18 @@ export interface AppNotification {
   read: boolean;
 }
 
+export const notificationReadUpdated = 'decoration-notification-read-updated';
+
 export function loadNotifications() {
   return apiRequest<AppNotification[]>('/api/v1/notifications');
 }
 
-export function markNotificationRead(key: string) {
-  return apiRequest<void>(`/api/v1/notifications/${encodeURIComponent(key)}/read`, { method: 'PATCH' });
+export async function markNotificationRead(key: string) {
+  await apiRequest<void>(`/api/v1/notifications/${encodeURIComponent(key)}/read`, { method: 'PATCH' });
+  window.dispatchEvent(new Event(notificationReadUpdated));
 }
 
-export function markAllNotificationsRead() {
-  return apiRequest<void>('/api/v1/notifications/read-all', { method: 'POST' });
+export async function markAllNotificationsRead() {
+  await apiRequest<void>('/api/v1/notifications/read-all', { method: 'POST' });
+  window.dispatchEvent(new Event(notificationReadUpdated));
 }

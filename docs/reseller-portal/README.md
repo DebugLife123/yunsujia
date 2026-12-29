@@ -88,6 +88,19 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：管理端结算与财务页面
+
+- 移植 `AdminSaasSettlementsPage`、`AdminSaasFinanceOverviewPage`、`AdminSaasRevenuePolicyPage`、`AdminFinanceChecksPage` 及样式。
+- 移植 `services/saasFinance.ts`。
+- 增加路由：
+  - `/admin/saas-settlements`
+  - `/admin/saas-finance`
+  - `/admin/saas-revenue-policy`
+  - `/admin/saas-finance-checks`
+- 管理端 SaaS 页签和侧栏增加代理结算、财务总览、收益政策、财务核对。
+- 通知服务增加 `notificationReadUpdated` 事件，用于财务页面刷新。
+- 前端 `tsc` / `npm run build` 通过。
+
 ### 2026-12-29：完整代理门户接口与续费代办
 
 - 移植完整 `ResellerPortalController`，提供代理工作台、企业、跟进、续费、合同、退出、城市推荐、收益、结算、提现、通知等代理端接口。

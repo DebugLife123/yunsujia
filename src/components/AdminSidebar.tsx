@@ -22,7 +22,7 @@ const navItems: AdminNavItem[] = [
   { section: '内容运营', path: '/admin/ai-studio', label: 'AI创作配置', description: '模型、模板与生成积分', icon: 'spark' },
   { section: '内容运营', path: '/admin/inspiration', label: '灵感投稿', description: '用户方案与企业模板审核', icon: 'spark' },
   { section: '内容运营', path: '/admin/budget-settings', label: '风格与预算', description: '生图提示词与预算规则', icon: 'budget' },
-  { section: '商业化运营', path: '/admin/resellers', paths: ['/admin/resellers', '/admin/resellers/leads', '/admin/resellers/contracts', '/admin/subscription-orders', '/admin/saas-plans'], label: 'SaaS运营', description: '代理、线索、合同、套餐与订阅订单', icon: 'partner' },
+  { section: '商业化运营', path: '/admin/resellers', paths: ['/admin/resellers', '/admin/resellers/leads', '/admin/resellers/contracts', '/admin/saas-settlements', '/admin/saas-finance', '/admin/saas-revenue-policy', '/admin/saas-finance-checks', '/admin/subscription-orders', '/admin/saas-plans'], label: 'SaaS运营', description: '代理、线索、合同、结算、财务、套餐与订阅订单', icon: 'partner' },
   { section: '系统管理', path: '/admin/audit', label: '操作日志', description: '管理员操作记录', icon: 'audit' },
   { section: '系统管理', path: '/admin/platform-contact', label: '平台设置', description: '管理员联系方式', icon: 'settings' },
 ];
