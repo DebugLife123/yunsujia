@@ -88,6 +88,14 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：订阅订单人工审核与收益接口
+
+- 移植完整 `AdminSubscriptionOrderController`。
+- `SaasSubscriptionService` 增加 `reviewManualOrder`，支持人工审核通过/驳回、将待审核订阅单转为 `ACTIVATED` / `REJECTED`、续期订阅和审计记录。
+- 扩展 `SubscriptionOrder` 和 `AdminSubscriptionOrder` 字段，支持审核时间、审核意见、代理名称、代理编码、企业确认说明、可审核状态。
+- 管理端订阅订单页面现在可以读取完整字段并显示审核入口。
+- 后端 Maven 打包通过。
+
 ### 2026-12-29：管理端套餐与订阅订单页面
 
 - 移植分支版 `AdminSaasPlansPage`、`AdminSubscriptionOrdersPage` 及样式。

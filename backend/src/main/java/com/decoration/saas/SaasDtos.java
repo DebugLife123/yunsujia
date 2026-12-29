@@ -1,6 +1,7 @@
 package com.decoration.saas;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
@@ -48,6 +49,8 @@ public final class SaasDtos {
 
     public record CreateOrderRequest(@NotBlank @Size(max = 32) String planCode) { }
 
+    public record ReviewOrderRequest(@NotNull Boolean approved, @NotBlank @Size(max = 500) String note) { }
+
     public record ResellerRenewalRequest(@NotBlank @Size(max = 32) String planCode,
                                          @NotBlank @Size(max = 500) String companyConfirmation) { }
 
@@ -62,11 +65,14 @@ public final class SaasDtos {
 
     public record SubscriptionOrder(UUID id, String orderNo, String planCode, String planName,
                                     long amountCents, OrderStatus status, String paymentChannel,
-                                    Instant createdAt, Instant paidAt) { }
+                                    Instant createdAt, Instant paidAt, Instant reviewedAt, String reviewNote,
+                                    String resellerName, Instant checkoutExpiresAt) { }
 
     public record AdminSubscriptionOrder(UUID id, String orderNo, UUID companyId, String companyName,
                                          String planCode, String planName, long amountCents, OrderStatus status,
-                                         String paymentChannel, Instant createdAt, Instant paidAt) { }
+                                         String paymentChannel, Instant createdAt, Instant paidAt, Instant reviewedAt,
+                                         String reviewNote, boolean confirmable, String resellerName, String resellerCode,
+                                         String companyConfirmation) { }
 
     public record AdminSubscriptionOrderDetail(AdminSubscriptionOrder order, Subscription subscription,
                                                List<AdminSubscriptionOrder> companyOrders) { }

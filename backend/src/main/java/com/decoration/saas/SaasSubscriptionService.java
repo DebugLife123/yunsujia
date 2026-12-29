@@ -243,7 +243,9 @@ public class SaasSubscriptionService {
         var normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         var sql = new StringBuilder("""
                 select o.id, o.order_no, o.company_id, c.name as company_name, p.code, p.name,
-                       o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at
+                       o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at,
+                       o.reviewed_at, o.review_note, o.reseller_name, o.reseller_code,
+                       o.company_confirmation, o.checkout_expires_at
                 from saas_orders o
                 join auth_companies c on c.id = o.company_id
                 join saas_plans p on p.id = o.plan_id
@@ -257,25 +259,21 @@ public class SaasSubscriptionService {
         }
         if (status != null) { sql.append(" and o.status = ?"); args.add(status.name()); }
         sql.append(" order by o.created_at desc, o.id desc limit 200");
-        return jdbc.query(sql.toString(), (rs, row) -> new AdminSubscriptionOrder(rs.getObject("id", UUID.class), rs.getString("order_no"),
-                rs.getObject("company_id", UUID.class), rs.getString("company_name"), rs.getString("code"), rs.getString("name"),
-                rs.getLong("amount_cents"), OrderStatus.valueOf(rs.getString("status")), rs.getString("payment_channel"),
-                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant()), args.toArray());
+        return jdbc.query(sql.toString(), this::mapAdminOrder, args.toArray());
     }
 
     @Transactional(readOnly = true)
     public AdminSubscriptionOrderDetail adminOrderDetail(UUID orderId) {
         var order = jdbc.query("""
                 select o.id, o.order_no, o.company_id, c.name as company_name, p.code, p.name,
-                       o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at
+                       o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at,
+                       o.reviewed_at, o.review_note, o.reseller_name, o.reseller_code,
+                       o.company_confirmation, o.checkout_expires_at
                 from saas_orders o
                 join auth_companies c on c.id = o.company_id
                 join saas_plans p on p.id = o.plan_id
                 where o.id = ?
-                """, (rs, row) -> new AdminSubscriptionOrder(rs.getObject("id", UUID.class), rs.getString("order_no"),
-                rs.getObject("company_id", UUID.class), rs.getString("company_name"), rs.getString("code"), rs.getString("name"),
-                rs.getLong("amount_cents"), OrderStatus.valueOf(rs.getString("status")), rs.getString("payment_channel"),
-                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant()), orderId)
+                """, this::mapAdminOrder, orderId)
                 .stream().findFirst().orElseThrow(() -> new BusinessApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "订单不存在"));
         return new AdminSubscriptionOrderDetail(order, find(order.companyId()), listAdminCompanyOrders(order.companyId()));
     }
@@ -283,16 +281,15 @@ public class SaasSubscriptionService {
     private List<AdminSubscriptionOrder> listAdminCompanyOrders(UUID companyId) {
         return jdbc.query("""
                 select o.id, o.order_no, o.company_id, c.name as company_name, p.code, p.name,
-                       o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at
+                       o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at,
+                       o.reviewed_at, o.review_note, o.reseller_name, o.reseller_code,
+                       o.company_confirmation, o.checkout_expires_at
                 from saas_orders o
                 join auth_companies c on c.id = o.company_id
                 join saas_plans p on p.id = o.plan_id
                 where o.company_id = ?
                 order by o.created_at desc, o.id desc limit 50
-                """, (rs, row) -> new AdminSubscriptionOrder(rs.getObject("id", UUID.class), rs.getString("order_no"),
-                rs.getObject("company_id", UUID.class), rs.getString("company_name"), rs.getString("code"), rs.getString("name"),
-                rs.getLong("amount_cents"), OrderStatus.valueOf(rs.getString("status")), rs.getString("payment_channel"),
-                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant()), companyId);
+                """, this::mapAdminOrder, companyId);
     }
 
     @Transactional
@@ -430,14 +427,83 @@ public class SaasSubscriptionService {
     }
 
     private String orderSql() {
-        return "select o.id, o.order_no, p.code, p.name, o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at from saas_orders o join saas_plans p on p.id = o.plan_id";
+        return "select o.id, o.order_no, p.code, p.name, o.amount_cents, o.status, o.payment_channel, o.created_at, o.paid_at, o.reviewed_at, o.review_note, o.reseller_name, o.reseller_code, o.company_confirmation, o.checkout_expires_at from saas_orders o join saas_plans p on p.id = o.plan_id";
     }
 
     private SubscriptionOrder mapOrder(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new SubscriptionOrder(rs.getObject("id", UUID.class), rs.getString("order_no"), rs.getString("code"), rs.getString("name"),
                 rs.getLong("amount_cents"), OrderStatus.valueOf(rs.getString("status")), rs.getString("payment_channel"),
-                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant());
+                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant(),
+                rs.getTimestamp("reviewed_at") == null ? null : rs.getTimestamp("reviewed_at").toInstant(), rs.getString("review_note"),
+                rs.getString("reseller_name"), rs.getTimestamp("checkout_expires_at") == null ? null : rs.getTimestamp("checkout_expires_at").toInstant());
     }
+
+    private AdminSubscriptionOrder mapAdminOrder(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        var order = mapOrder(rs, row);
+        var confirmable = order.status() == OrderStatus.PENDING
+                && ("MANUAL".equals(order.paymentChannel()) || (sandboxPaymentsEnabled && "SANDBOX".equals(order.paymentChannel())));
+        return new AdminSubscriptionOrder(order.id(), order.orderNo(), rs.getObject("company_id", UUID.class),
+                rs.getString("company_name"), order.planCode(), order.planName(), order.amountCents(), order.status(),
+                order.paymentChannel(), order.createdAt(), order.paidAt(), order.reviewedAt(), order.reviewNote(),
+                confirmable, order.resellerName(), rs.getString("reseller_code"), rs.getString("company_confirmation"));
+    }
+
+    @Transactional
+    public AdminSubscriptionOrderDetail reviewManualOrder(UUID orderId, UUID actorId, ReviewOrderRequest request) {
+        var rows = jdbc.query("""
+                select o.status, o.payment_channel, o.company_id, o.plan_id, p.code as plan_code
+                from saas_orders o join saas_plans p on p.id = o.plan_id
+                where o.id = ? for no key update of o
+                """, (rs, row) -> new ReviewRow(rs.getString("status"), rs.getString("payment_channel"),
+                rs.getObject("company_id", UUID.class), rs.getObject("plan_id", UUID.class), rs.getString("plan_code")), orderId);
+        if (rows.isEmpty()) {
+            throw new BusinessApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "订单不存在");
+        }
+        var row = rows.getFirst();
+        if (!"MANUAL".equals(row.channel())) {
+            throw new BusinessApiException(HttpStatus.CONFLICT, "INVALID_ORDER_CHANNEL", "此操作不适用于该订阅单");
+        }
+        var target = request.approved() ? OrderStatus.ACTIVATED : OrderStatus.REJECTED;
+        if (target.name().equals(row.status())) return adminOrderDetail(orderId);
+        if (!OrderStatus.PENDING.name().equals(row.status())) {
+            throw new BusinessApiException(HttpStatus.CONFLICT, "ORDER_NOT_REVIEWABLE", "申请状态已变化，请刷新后查看");
+        }
+        var note = request.note().strip();
+        if (note.isBlank()) {
+            throw new BusinessApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "请填写审核意见");
+        }
+        jdbc.update("""
+                update saas_orders set status = ?, review_note = ?, reviewed_at = statement_timestamp(),
+                    updated_at = statement_timestamp()
+                where id = ?
+                """, target.name(), note, orderId);
+        if (request.approved()) activateManualPlan(row.companyId(), row.planId());
+        new com.decoration.business.AdminAuditLogService(jdbc).record(actorId,
+                request.approved() ? "SAAS_ORDER_ACTIVATE" : "SAAS_ORDER_REJECT", "SAAS_ORDER", orderId, note);
+        return adminOrderDetail(orderId);
+    }
+
+    private void activateManualPlan(UUID companyId, UUID planId) {
+        var now = Timestamp.from(Instant.now());
+        var current = jdbc.query("""
+                select started_at, expires_at from company_subscriptions where company_id = ? for update
+                """, (rs, row) -> new SubscriptionWindow(rs.getTimestamp("started_at").toInstant(),
+                rs.getTimestamp("expires_at").toInstant()), companyId).stream().findFirst().orElse(null);
+        var extensionBase = current == null || !current.expiresAt().isAfter(now.toInstant())
+                ? now.toInstant() : current.expiresAt();
+        var startedAt = current == null || !current.expiresAt().isAfter(now.toInstant())
+                ? now.toInstant() : current.startedAt();
+        var expiresAt = extensionBase.plusSeconds(30L * 86_400L);
+        jdbc.update("""
+                insert into company_subscriptions(company_id, plan_id, status, started_at, expires_at, trial_ends_at, version, created_at, updated_at)
+                values (?, ?, 'ACTIVE', ?, ?, null, 0, ?, ?)
+                on conflict (company_id) do update set plan_id = excluded.plan_id, status = 'ACTIVE',
+                    started_at = excluded.started_at, expires_at = excluded.expires_at, trial_ends_at = null,
+                    version = company_subscriptions.version + 1, updated_at = excluded.updated_at
+                """, companyId, planId, Timestamp.from(startedAt), Timestamp.from(expiresAt), now, now);
+    }
+
+    private record ReviewRow(String status, String channel, UUID companyId, UUID planId, String planCode) { }
 
     private Optional<SubscriptionOrder> findOrder(UUID id) {
         var rows = jdbc.query(orderSql() + " where o.id = ?", this::mapOrder, id);
