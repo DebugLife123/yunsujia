@@ -78,3 +78,12 @@ main 分支，迁移编号至 V184
 - 管理员和代理共用同一套接口，通过 JWT 角色和代理归属限制范围。
 - 增加 `ResellerService.activeResellerId`，解析当前登录代理的有效代理档案。
 - 后端 `mvn -DskipTests package` 已通过。
+
+### 2026-12-29：收益核心与代理合同模块
+
+- 移植 `SaasRevenueDtos`、`SaasRevenueService`、`SaasRegionCatalog`、`SaasSettlementDtos`。
+- 收益服务提供：收益政策草稿/发布、代理区域分配与终止、地区核验、订单/充值收益计算、到账与退款记录、收益明细/概览、代理业绩月份、代理有效身份解析。
+- 未接入接口的收益结算服务，`billStatus` 暂时在 `SaasRevenueService` 内保留同名实现，后续移植 `SaasSettlementService` 时再统一。
+- 移植 `ResellerContractService`、`ResellerContractFiles`、`ResellerContractController`。
+- 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
+- 后端 `mvn -DskipTests package` 已通过。
