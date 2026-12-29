@@ -36,7 +36,9 @@ public class CompanyCreditService {
                 rs.getString(4), rs.getTimestamp(5).toInstant(), rs.getString(6)), company) : List.<Purchase>of();
         return jdbc.queryForObject("""
                 select coalesce(a.balance,0), coalesce((select sum(delta) from company_credit_ledger
-                    where company_id = ? and kind = 'RECHARGE'),0), s.credit_recharge_rate, coalesce(s.company_extra_credit_cost, s.standard_generation_credit_cost)
+                    where company_id = ? and kind = 'RECHARGE'),0), s.credit_recharge_rate,
+                    coalesce(s.company_extra_credit_cost,
+                        (select generation_credit_cost::numeric from ai_studio_admin_settings order by id limit 1), 100)
                 from platform_contact_settings s left join company_credit_accounts a on a.company_id = ? where s.id = 1
                 """, (rs, row) -> new Account(CreditAmount.display(rs.getLong(1)), CreditAmount.display(rs.getLong(2)), CreditAmount.display(rs.getLong(2) - rs.getLong(1)),
                 rs.getInt(3), CreditAmount.price(rs.getBigDecimal(4)), entries, orders), company, company);

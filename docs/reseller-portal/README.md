@@ -88,6 +88,16 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：企业积分账户查询接口
+
+- 新增 `CompanyCreditAccountController`，提供：
+  - `GET /api/v1/business/credits`
+  - `GET /api/v1/admin/credits/companies/{id}`
+- 新增迁移 `V222__add_company_extra_credit_cost.sql`，在线上平台设置表补充分企业算力成本字段。
+- `CompanyCreditService` 适配线上 `ai_studio_admin_settings` 的生成成本字段。
+- 本地临时库已验证 V222 执行成功。
+- 企业积分充值、支付和扣费控制器仍待适配现有在线支付后再开放。
+
 ### 2026-12-29：企业积分基础服务
 
 - 移植 `CreditAmount`、`GatewayCreditAuthentication`、`CompanyCreditService`。
