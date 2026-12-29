@@ -81,6 +81,16 @@ public class ResellerService {
         return list().stream().filter(item -> item.id().equals(id)).findFirst().orElseThrow();
     }
 
+    public UUID activeResellerId(UUID userId) {
+        var ids = jdbc.query("""
+                select id from reseller_partners
+                where owner_user_id = ? and status = 'ACTIVE'
+                order by created_at desc, id
+                """, (rs, row) -> rs.getObject("id", UUID.class), userId);
+        return ids.stream().findFirst().orElseThrow(() -> new BusinessApiException(
+                HttpStatus.FORBIDDEN, "RESELLER_NOT_ACTIVE", "代理账号未关联有效代理"));
+    }
+
     public ResellerDashboard dashboard(UUID userId) {
         var partners = jdbc.query("""
                 select id, code, name, contact_name, contact_info, status, created_at, updated_at from reseller_partners

@@ -66,3 +66,15 @@ main 分支，迁移编号至 V184
 - 移植线索、城市管理、合同、退出、订阅周期历史、订阅结算身份、结算批次、结算变更、省级运营、订单地区人工核验。
 - 验收：在包含 V1–V211 的临时库上依次执行 V212–V221，全部通过。
 - 分支 V130 本地钱包精度、V131 AI 消耗、V132 单账号单会话暂不移植。
+
+### 2026-12-29：后端客户线索模块
+
+- 新增 `ResellerLeadService`，对接 V212 的线索、线索事件和进度视图。
+- 新增 `ResellerLeadController`，提供：
+  - `GET /api/v1/saas/leads`
+  - `POST /api/v1/saas/leads`
+  - `GET /api/v1/saas/leads/{id}/history`
+  - `POST /api/v1/saas/leads/{id}/events`
+- 管理员和代理共用同一套接口，通过 JWT 角色和代理归属限制范围。
+- 增加 `ResellerService.activeResellerId`，解析当前登录代理的有效代理档案。
+- 后端 `mvn -DskipTests package` 已通过。
