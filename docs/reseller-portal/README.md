@@ -88,6 +88,19 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：企业积分充值与支付适配
+
+- 扩展线上 `CreditRechargeService`：
+  - `Buyer` 企业买家上下文
+  - 企业充值订单创建
+  - 企业订单查询
+  - 企业订单支付会话
+  - 企业订单取消
+  - 企业订单到账记入 `company_credit_accounts` / `company_credit_ledger`
+- 扩展 `CreditPaymentGateway` 支持企业买家启动支付和查询/取消订单。
+- 移植 `CompanyCreditController`，提供企业积分账户、充值下单、订单查询、支付、查单、取消和管理端企业积分查询接口。
+- 后端 `mvn -DskipTests package` 通过。
+
 ### 2026-12-29：本地运行冒烟验证
 
 - 使用本地临时 PostgreSQL：从线上 V1–V184 基线开始，顺序执行 V185–V222 全部迁移。

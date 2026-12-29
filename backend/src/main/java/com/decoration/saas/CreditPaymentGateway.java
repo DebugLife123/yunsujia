@@ -54,11 +54,22 @@ public class CreditPaymentGateway {
     }
 
     public Checkout start(UUID userId, UUID id, PaymentChannel channel, boolean mobile) {
+        return startInternal(null, userId, id, channel, mobile);
+    }
+
+    public Checkout start(CreditRechargeService.Buyer buyer, UUID id, PaymentChannel channel, boolean mobile) {
+        return startInternal(buyer, buyer.userId(), id, channel, mobile);
+    }
+
+    private Checkout startInternal(CreditRechargeService.Buyer buyer, UUID userId, UUID id,
+                                   PaymentChannel channel, boolean mobile) {
         var current = settings.current();
         if (!current.available(channel)) throw new BusinessApiException(HttpStatus.SERVICE_UNAVAILABLE,
                 "PAYMENT_CHANNEL_UNAVAILABLE", "该付款方式暂未开放");
         try {
-            var attempt = orders.beginPayment(userId, id, channel, current.revision());
+            var attempt = buyer == null
+                    ? orders.beginPayment(userId, id, channel, current.revision())
+                    : orders.beginPayment(buyer, id, channel, current.revision());
             var snapshot = attempt.settingsRevision() == current.revision() ? current
                     : settings.at(attempt.settingsRevision()).filter(value -> value.configured(channel)).orElseThrow();
             return switch (channel) {
@@ -71,6 +82,10 @@ public class CreditPaymentGateway {
             log.warn("Could not start {} payment for order {} ({})", channel, id, error.getClass().getSimpleName());
             throw new BusinessApiException(HttpStatus.BAD_GATEWAY, "PAYMENT_START_FAILED", "暂时无法打开收银台，请稍后重试");
         }
+    }
+
+    public CreditRechargeService.Order reconcile(CreditRechargeService.Buyer buyer, UUID id, boolean cancel) {
+        return cancel ? orders.cancelForBuyer(buyer, id) : orders.forBuyer(buyer, id);
     }
 
     private String wechatQr(CreditPaymentSettings.Snapshot settings, CreditRechargeService.PaymentAttempt attempt) throws Exception {

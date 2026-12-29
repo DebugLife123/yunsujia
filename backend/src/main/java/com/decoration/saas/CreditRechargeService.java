@@ -16,7 +16,9 @@ import java.util.UUID;
 public class CreditRechargeService {
     public record Order(UUID id, UUID userId, String email, int credits, int creditsPerYuan,
                         int amountCents, String status, String paymentReference, Instant createdAt, Instant paidAt,
-                        PaymentChannel paymentChannel, String orderKind, String planId, Integer planMonths) { }
+                        PaymentChannel paymentChannel, String orderKind, String planId, Integer planMonths,
+                        UUID companyId, String companyName) { }
+    public record Buyer(UUID userId, UUID companyId) { }
     public enum PaymentChannel { WECHAT, ALIPAY }
     public record TestProduct(boolean enabled, int priceCents, int credits, String name) { }
     public record SubscriptionOffer(String planId, String name, int priceCents, int credits, int months) { }
@@ -122,9 +124,10 @@ public class CreditRechargeService {
             rs.getString("status"), rs.getString("payment_reference"), rs.getTimestamp("created_at").toInstant(),
             rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant(),
             rs.getString("payment_channel") == null ? null : PaymentChannel.valueOf(rs.getString("payment_channel")),
-            rs.getString("order_kind"), rs.getString("plan_id"), rs.getObject("plan_months", Integer.class));
+            rs.getString("order_kind"), rs.getString("plan_id"), rs.getObject("plan_months", Integer.class),
+            rs.getObject("company_id", UUID.class), rs.getString("company_name_snapshot"));
 
-    public List<Order> forUser(UUID userId) { return list("where o.user_id = ?", userId); }
+    public List<Order> forUser(UUID userId) { return list("where o.user_id = ? and o.company_id is null", userId); }
     public List<Order> forAdmin() { return list("", new Object[0]); }
 
     private List<Order> list(String condition, Object... args) {
@@ -158,6 +161,75 @@ public class CreditRechargeService {
     }
 
     @Transactional
+    public Order createCompany(UUID company, UUID user, String key, int credits, int rate) {
+        var companyName = administratorCompany(user, company);
+        if (key == null || key.isBlank() || key.length() > 160) throw invalid("请求标识无效");
+        if (credits != 100 && credits != 300 && credits != 1000) throw invalid("请选择有效的充值档位");
+        String normalizedKey = key.trim();
+        var existing = findByKey(user, normalizedKey);
+        if (existing != null) {
+            if (existing.credits() != credits || !company.equals(existing.companyId())) {
+                throw invalid("同一请求标识不能用于不同充值档位");
+            }
+            return existing;
+        }
+        int currentRate = settings.creditRechargeRate();
+        if (rate != currentRate) {
+            throw conflict("RECHARGE_RATE_CHANGED", "积分兑换比例已更新，请刷新后重试");
+        }
+        int cents = Math.toIntExact(((long) credits * 100 + currentRate - 1) / currentRate);
+        UUID id = UUID.randomUUID();
+        int inserted = jdbc.update("""
+                insert into credit_recharge_orders(id, user_id, idempotency_key, credits, credits_per_yuan,
+                    amount_cents, company_id, company_name_snapshot)
+                values (?, ?, ?, ?, ?, ?, ?, ?) on conflict (user_id, idempotency_key) do nothing
+                """, id, user, normalizedKey, credits, currentRate, cents, company, companyName);
+        if (inserted == 1) return findById(id);
+        var concurrent = findByKey(user, normalizedKey);
+        if (concurrent.credits() != credits || !company.equals(concurrent.companyId())) {
+            throw invalid("同一请求标识不能用于不同充值档位");
+        }
+        return concurrent;
+    }
+
+    public Order forBuyer(Buyer buyer, UUID id) {
+        var order = lock(id);
+        requireBuyer(order, buyer);
+        return order;
+    }
+
+    private String administratorCompany(UUID user, UUID company) {
+        return jdbc.queryForList("""
+                select c.name from auth_users u join auth_companies c on c.id = u.company_id
+                where u.id = ? and u.company_id = ? and u.role = 'COMPANY_ADMIN' and u.account_status = 'ACTIVE'
+                for share of u
+                """, String.class, user, company).stream().findFirst().orElseThrow(() ->
+                new BusinessApiException(HttpStatus.FORBIDDEN, "COMPANY_ADMIN_REQUIRED", "请使用本企业管理员账号"));
+    }
+
+    private void requireBuyer(Order order, Buyer buyer) {
+        if (buyer.companyId() == null) {
+            requireOwner(order, buyer.userId());
+            return;
+        }
+        if (!buyer.companyId().equals(order.companyId())) {
+            throw new BusinessApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "充值订单不存在");
+        }
+        administratorCompany(buyer.userId(), buyer.companyId());
+    }
+
+    @Transactional
+    public Order cancelForBuyer(Buyer buyer, UUID id) {
+        var order = lock(id);
+        requireBuyer(order, buyer);
+        if ("PENDING_PAYMENT".equals(order.status()) && order.paymentChannel() != null)
+            throw conflict("PAYMENT_IN_PROGRESS", "订单已发起在线支付，请先核对付款状态");
+        if ("PENDING_PAYMENT".equals(order.status()))
+            jdbc.update("update credit_recharge_orders set status = 'CANCELLED' where id = ?", id);
+        return findById(id);
+    }
+
+    @Transactional
     public Order cancel(UUID userId, UUID id) {
         var order = lock(id);
         requireOwner(order, userId);
@@ -186,6 +258,27 @@ public class CreditRechargeService {
     public PaymentAttempt beginPayment(UUID userId, UUID id, PaymentChannel channel, long settingsRevision) {
         var order = lock(id);
         requireOwner(order, userId);
+        if (!"PENDING_PAYMENT".equals(order.status())) throw conflict("ORDER_NOT_PENDING", "订单不在待支付状态");
+        if (order.paymentChannel() != null && order.paymentChannel() != channel)
+            throw conflict("PAYMENT_CHANNEL_LOCKED", "请继续使用订单已选的付款方式");
+        if (order.paymentChannel() == null) {
+            jdbc.update("update credit_recharge_orders set payment_channel = ?, payment_settings_revision = ? where id = ?",
+                    channel.name(), settingsRevision, id);
+            order = findById(id);
+        } else {
+            settingsRevision = paymentSettingsRevision(id);
+        }
+        String code = channel == PaymentChannel.WECHAT ? jdbc.queryForObject("""
+                select case when wechat_code_issued_at > now() - interval '90 minutes' then wechat_code_url end
+                from credit_recharge_orders where id = ?
+                """, String.class, id) : null;
+        return new PaymentAttempt(order, settingsRevision, code);
+    }
+
+    @Transactional
+    public PaymentAttempt beginPayment(Buyer buyer, UUID id, PaymentChannel channel, long settingsRevision) {
+        var order = lock(id);
+        requireBuyer(order, buyer);
         if (!"PENDING_PAYMENT".equals(order.status())) throw conflict("ORDER_NOT_PENDING", "订单不在待支付状态");
         if (order.paymentChannel() != null && order.paymentChannel() != channel)
             throw conflict("PAYMENT_CHANNEL_LOCKED", "请继续使用订单已选的付款方式");
@@ -235,6 +328,13 @@ public class CreditRechargeService {
         if (!"PENDING_PAYMENT".equals(order.status())) throw new BusinessApiException(HttpStatus.CONFLICT, "ORDER_NOT_PENDING", "订单不在待支付状态");
         if (jdbc.queryForObject("select count(*) from credit_recharge_orders where payment_reference = ? and id <> ?", Integer.class, paymentReference, id) > 0)
             throw new BusinessApiException(HttpStatus.CONFLICT, "PAYMENT_REFERENCE_USED", "收款凭证编号已使用");
+        if (order.companyId() != null) {
+            long units = Math.multiplyExact((long) order.credits(), 100L);
+            CompanyCreditService.post(jdbc, order.companyId(), units, "RECHARGE", id);
+            jdbc.update("update credit_recharge_orders set status = 'PAID', payment_reference = ?, paid_at = now() where id = ?",
+                    paymentReference, id);
+            return findById(id);
+        }
         jdbc.update("insert into personal_credit_accounts(user_id) values (?) on conflict (user_id) do nothing", order.userId());
         long balance = jdbc.queryForObject("select balance from personal_credit_accounts where user_id = ? for update", Long.class, order.userId());
         long units = Math.multiplyExact((long) order.credits(), 100L);
