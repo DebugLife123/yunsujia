@@ -1,5 +1,6 @@
 import BusinessStyleSubmissionsPage from './pages/BusinessStyleSubmissionsPage';
 import CreditsPage from './pages/CreditsPage';
+import PaymentResultPage from './pages/PaymentResultPage';
 import AdminCreditsPage from './pages/AdminCreditsPage';
 import MyInquiriesPage from './pages/MyInquiriesPage';
 import InspirationSubmissionsPage from './pages/InspirationSubmissionsPage';
@@ -106,6 +107,7 @@ function App() {
       <main className="app-main">
         <Routes>
           <Route path="/credits" element={<RoleRoute role="consumer"><CreditsPage /></RoleRoute>} />
+          <Route path="/payment/result" element={<RoleRoute role="consumer"><PaymentResultPage /></RoleRoute>} />
           <Route path="/admin/recharge-orders" element={<AdminRoute><AdminCreditsPage view="orders" /></AdminRoute>} />
           <Route path="/admin/credits" element={<AdminRoute><Navigate to="/admin/accounts?view=credits" replace /></AdminRoute>} />
           <Route path="/admin/subscription-orders" element={<AdminRoute><AdminSubscriptionOrdersPage /></AdminRoute>} />

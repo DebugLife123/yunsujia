@@ -82,7 +82,7 @@ export default function AdminLoginPage() {
           <button className="aa-submit" type="submit" disabled={busy}>{busy?<><LoaderCircle className="aa-spin"/>正在验证…</>:<>进入控制台<ArrowRight/></>}</button>
         </form>
       </div>
-      <Link className="aa-home" to="/login"><ArrowLeft/> 返回普通登录</Link>
+      {!window.location.hostname.startsWith('admin.') && <Link className="aa-home" to="/login"><ArrowLeft/> 返回普通登录</Link>}
     </div>
     <figure className="aa-room"><img src="/reference-design/hero-interior.webp" alt="住宅空间设计效果图"/><figcaption><span>住宅空间设计</span><span>RESIDENTIAL DESIGN</span></figcaption></figure>
     <dialog className="aa-help" ref={dialog} aria-labelledby="aa-help-title"><button type="button" className="aa-close" aria-label="关闭" onClick={()=>dialog.current?.close()}><X/></button><h2 id="aa-help-title">找回管理员密码</h2><p>请联系平台运维核验身份并重置密码。无需提供原密码。</p>

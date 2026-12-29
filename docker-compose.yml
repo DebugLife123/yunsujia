@@ -92,6 +92,38 @@ services:
       retries: 3
       start_period: 10s
 
+  admin-decoration:
+    build: .
+    image: ${DECORATION_IMAGE:-wyx-decoration:local}
+    ports:
+      - "127.0.0.1:4276:4173"
+    environment:
+      BACKEND_URL: http://backend:8080
+      CODEX2API_API_KEY: ${CODEX2API_API_KEY:-}
+      AI_IMAGE_API_KEY: ${AI_IMAGE_API_KEY:-}
+      CREDIT_GATEWAY_SECRET: ${CREDIT_GATEWAY_SECRET:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://www.codex2api.com}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-gpt-6.1-sol}
+      AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-gpt-image-2.6}
+      AI_VISION_FALLBACK_MODELS: ${AI_VISION_FALLBACK_MODELS:-}
+      AI_ANALYSIS_TOTAL_TIMEOUT_MS: ${AI_ANALYSIS_TOTAL_TIMEOUT_MS:-300000}
+      AI_ANALYSIS_TIMEOUT_MS: ${AI_ANALYSIS_TIMEOUT_MS:-120000}
+      AI_REVIEW_TIMEOUT_MS: ${AI_REVIEW_TIMEOUT_MS:-90000}
+      AI_IMAGE_TIMEOUT_MS: ${AI_IMAGE_TIMEOUT_MS:-180000}
+      DESIGNER_REVIEW_ENABLED: ${DESIGNER_REVIEW_ENABLED:-true}
+      DESIGNER_REVIEW_MIN_CONFIDENCE: ${DESIGNER_REVIEW_MIN_CONFIDENCE:-0.85}
+      DESIGNER_REVIEW_USER_IDS: ${DESIGNER_REVIEW_USER_IDS:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 volumes:
   decoration-postgres-data:
   decoration-upload-data:
