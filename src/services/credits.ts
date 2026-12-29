@@ -2,6 +2,7 @@ import type { AccountDetail } from './adminAccounts';
 import { apiRequest, readAuthSession } from './authSession';
 
 export interface AdminCreditUser { userId: string; email: string; displayName: string; balance: number; updatedAt: string }
+export interface RechargeOrder { id: string; userId: string; email: string; credits: number; creditsPerYuan: number; amountCents: number; status: 'PENDING_PAYMENT' | 'PAID' | 'CANCELLED'; paymentReference: string | null; createdAt: string; paidAt: string | null; paymentChannel?: string | null; companyId?: string | null; companyName?: string | null }
 export async function loadAdminCreditUsers(query = '') {
   const users = await apiRequest<AdminCreditUser[]>(`/api/v1/admin/credits/users?query=${encodeURIComponent(query)}`);
   return users.map(row => ({ ...row, balance: row.balance / 100 }));

@@ -88,6 +88,19 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：管理端财务异常与代理运营页面
+
+- 移植 `AdminFinanceExceptionsPage`、`AdminSubscriptionRevenue`、`RechargeRevenuePanel`。
+- 移植 `AdminResellerOperationsPage`、`AdminCityResellerRecommendationsPage`、`AdminTerritoryReviewPage` 及样式。
+- 增加路由：
+  - `/admin/saas-finance-exceptions`
+  - `/admin/resellers/operations`
+  - `/admin/resellers/territory-reviews`
+  - `/admin/saas-city-recommendations`
+- 管理端 SaaS 页签和侧栏增加财务异常、代理运营、区域审核、城市推荐。
+- `services/credits.ts` 增加 `RechargeOrder` 类型。
+- 前端 `tsc` / `npm run build` 通过。
+
 ### 2026-12-29：管理端结算与财务页面
 
 - 移植 `AdminSaasSettlementsPage`、`AdminSaasFinanceOverviewPage`、`AdminSaasRevenuePolicyPage`、`AdminFinanceChecksPage` 及样式。

@@ -65,6 +65,10 @@ import AdminSaasSettlementsPage from './pages/AdminSaasSettlementsPage';
 import AdminSaasFinanceOverviewPage from './pages/AdminSaasFinanceOverviewPage';
 import AdminSaasRevenuePolicyPage from './pages/AdminSaasRevenuePolicyPage';
 import AdminFinanceChecksPage from './pages/AdminFinanceChecksPage';
+import AdminFinanceExceptionsPage from './pages/AdminFinanceExceptionsPage';
+import AdminResellerOperationsPage from './pages/AdminResellerOperationsPage';
+import AdminCityResellerRecommendationsPage from './pages/AdminCityResellerRecommendationsPage';
+import AdminTerritoryReviewPage from './pages/AdminTerritoryReviewPage';
 import { appSurface } from './services/portalLinks';
 
 function RoleRoute({ role, children }: { role: 'consumer' | 'business' | 'reseller'; children: ReactNode }) {
@@ -158,6 +162,10 @@ function App() {
           <Route path="/admin/saas-finance" element={<AdminRoute><AdminSaasFinanceOverviewPage /></AdminRoute>} />
           <Route path="/admin/saas-revenue-policy" element={<AdminRoute><AdminSaasRevenuePolicyPage /></AdminRoute>} />
           <Route path="/admin/saas-finance-checks" element={<AdminRoute><AdminFinanceChecksPage /></AdminRoute>} />
+          <Route path="/admin/saas-finance-exceptions" element={<AdminRoute><AdminFinanceExceptionsPage /></AdminRoute>} />
+          <Route path="/admin/resellers/operations" element={<AdminRoute><AdminResellerOperationsPage /></AdminRoute>} />
+          <Route path="/admin/resellers/territory-reviews" element={<AdminRoute><AdminTerritoryReviewPage /></AdminRoute>} />
+          <Route path="/admin/saas-city-recommendations" element={<AdminRoute><AdminCityResellerRecommendationsPage /></AdminRoute>} />
           <Route path="/reseller/login" element={isAuthenticated ? <Navigate to={role === 'reseller' ? '/reseller' : '/'} replace /> : <ResellerLoginPage />} />
           <Route path="/reseller/initial-password" element={<RoleRoute role="reseller"><ResellerInitialPasswordPage /></RoleRoute>} />
           <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPortalLayout /></RoleRoute>}>

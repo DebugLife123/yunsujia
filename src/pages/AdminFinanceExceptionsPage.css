@@ -1,0 +1,154 @@
+.admin-finance-exceptions {
+  --finance-exceptions-line: var(--admin-line, #e2e9f2);
+  --finance-exceptions-text: var(--admin-ink, #26364b);
+  --finance-exceptions-muted: var(--admin-muted, #718198);
+  --finance-exceptions-faint: var(--admin-faint, #94a1b2);
+  --finance-exceptions-primary: var(--admin-blue, #2878e8);
+}
+
+.finance-exceptions-heading { align-items: flex-start; }
+.admin-page .admin-stage .finance-exceptions-heading a.admin-refresh { color: white; text-decoration: none; }
+.admin-page .admin-stage .finance-exception-filters button.active,
+.admin-page .admin-stage .finance-exception-filters button.active:hover { color: white; background: var(--admin-primary); border-color: var(--admin-primary); }
+.admin-page .admin-stage .finance-exception-dialog > .finance-exception-dialog-body,
+.admin-page .admin-stage .finance-exception-dialog-body .admin-order-subscription-section,
+.admin-page .admin-stage .finance-exception-dialog .finance-exception-dialog-kicker { border: none; box-shadow: none; background: transparent; }
+.admin-page .admin-stage .finance-exception-dialog-body .admin-order-subscription-section { padding: 20px 0 0; }
+.admin-page .admin-stage .finance-exception-dialog .admin-allocation-preview { box-shadow: none; background: var(--admin-primary-soft); }
+.finance-exceptions-heading p { max-width: 660px; line-height: 1.7; }
+.finance-exception-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 25px;
+  padding: 7px;
+  background: var(--admin-surface, #fff);
+  border: 1px solid var(--finance-exceptions-line);
+  border-radius: 10px;
+  box-shadow: var(--admin-shadow-card, 0 2px 12px rgba(38, 54, 75, .04));
+}
+.finance-exception-filters button {
+  min-height: 35px;
+  padding: 0 13px;
+  color: var(--finance-exceptions-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.finance-exception-filters button:hover { color: var(--finance-exceptions-primary); background: #f4f8ff; }
+.finance-exception-filters button.active { font-weight: 700; }
+.finance-exception-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--admin-surface, #fff);
+  border: 1px solid var(--finance-exceptions-line);
+  border-radius: 10px;
+}
+.finance-exception-search label { display: grid; gap: 7px; min-width: 145px; color: var(--finance-exceptions-muted); font-size: 11px; font-weight: 600; }
+.finance-exception-search label:first-child { flex: 1 1 280px; }
+.finance-exception-search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  color: var(--finance-exceptions-text);
+  background: #fff;
+  border: 1px solid var(--finance-exceptions-line);
+  border-radius: 7px;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+}
+.finance-exception-search input:focus { border-color: var(--finance-exceptions-primary); box-shadow: 0 0 0 3px #2878e81c; }
+.finance-exception-search > button {
+  min-height: 38px;
+  padding: 0 18px;
+  color: #fff;
+  background: var(--finance-exceptions-primary);
+  border: 1px solid var(--finance-exceptions-primary);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.finance-exception-search > button:hover { background: #1d68d4; }
+.finance-exception-search button:focus-visible,
+.finance-exception-filters button:focus-visible,
+.finance-exception-table button:focus-visible,
+.finance-exception-table a:focus-visible,
+.finance-exception-dialog .close:focus-visible { outline: 2px solid var(--finance-exceptions-primary); outline-offset: 2px; }
+.finance-exception-card { margin-top: 12px; padding: 0; overflow: hidden; background: var(--admin-surface, #fff); border: 1px solid var(--finance-exceptions-line); border-radius: 10px; box-shadow: var(--admin-shadow-card, 0 2px 12px rgba(38, 54, 75, .04)); }
+.finance-exception-card > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 0 18px; border-bottom: 1px solid var(--finance-exceptions-line); }
+.finance-exception-card > header strong { color: var(--finance-exceptions-text); font-size: 13px; }
+.finance-exception-card > header span { color: var(--finance-exceptions-muted); font-size: 11px; }
+.finance-exception-table-wrap { width: 100%; overflow-x: auto; }
+.finance-exception-table { width: 100%; min-width: 880px; border-collapse: collapse; }
+.finance-exception-table th, .finance-exception-table td { padding: 14px 15px; border-bottom: 1px solid var(--finance-exceptions-line); text-align: left; vertical-align: middle; }
+.finance-exception-table th { color: var(--finance-exceptions-muted); background: #f8fafc; font-size: 10px; font-weight: 800; letter-spacing: .06em; white-space: nowrap; }
+.finance-exception-table td { color: var(--finance-exceptions-text); font-size: 12px; }
+.finance-exception-table tbody tr:last-child td { border-bottom: 0; }
+.finance-exception-table tbody tr:hover { background: #fbfdff; }
+.finance-exception-table td strong { display: block; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; }
+.finance-exception-table td small { display: block; margin-top: 4px; line-height: 1.4; }
+.finance-exception-table td:nth-child(4) { max-width: 250px; color: var(--finance-exceptions-muted); line-height: 1.5; }
+.finance-exception-table td:nth-child(5), .finance-exception-table th:nth-child(5) { text-align: right; }
+.finance-exception-amount { color: var(--finance-exceptions-text) !important; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; white-space: nowrap; }
+.finance-exception-table button, .finance-exception-table a { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; color: var(--finance-exceptions-primary); background: #fff; border: 1px solid #cfe0f5; border-radius: 6px; font: inherit; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.finance-exception-table button:hover, .finance-exception-table a:hover { background: #edf4ff; border-color: #a9c9f3; }
+.finance-exception-empty { display: grid; justify-items: center; gap: 7px; padding: 64px 20px; color: var(--finance-exceptions-faint); text-align: center; font-size: 12px; }
+.finance-exception-empty strong { color: var(--finance-exceptions-text); font-size: 13px; }
+.finance-exception-more { display: block; min-height: 38px; margin: 14px auto 0; padding: 0 18px; color: var(--finance-exceptions-primary); background: #fff; border: 1px solid #cfe0f5; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.finance-exception-more:hover { background: #edf4ff; }
+.finance-paging { display: flex; gap: 10px; justify-content: center; }
+.finance-paging button { margin-inline: 0; }
+.finance-exception-search > button[type=reset] { color: var(--admin-text-2); border-color: var(--admin-line); background: white; }
+.finance-exception-table td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.finance-exception-table td small { font-size: 12px; color: var(--admin-text-2); overflow-wrap: anywhere; max-width: 240px; }
+.finance-exception-table td:nth-child(3), .finance-exception-dialog { overflow-wrap: anywhere; }
+.admin-finance-exceptions .finance-posted { color: var(--admin-green); font-size: 13px; margin-top: 14px; }
+.admin-finance-exceptions :focus-visible { outline: 2px solid var(--admin-primary); outline-offset: 2px; }
+.admin-finance-exceptions .saas-ops-dialog { color: var(--admin-text); background: white; border: 1px solid var(--admin-line); border-radius: 12px; }
+.admin-finance-exceptions .saas-ops-dialog .saas-ops-detail { background: var(--admin-primary-soft); }
+.admin-finance-exceptions .saas-ops-dialog button { color: var(--admin-primary); background: white; border-color: var(--admin-line-strong); }
+.admin-finance-exceptions .saas-ops-dialog button.primary { color: white; background: var(--admin-primary); }
+.admin-finance-exceptions .saas-ops-dialog [role=alert] { color: var(--admin-red); }
+.finance-exception-dialog { width: min(760px, calc(100% - 28px)); max-height: min(850px, calc(100vh - 36px)); margin: auto; padding: 0; color: var(--finance-exceptions-text); background: #fff; border: 1px solid var(--finance-exceptions-line); border-radius: 12px; box-shadow: 0 22px 80px rgba(25, 41, 63, .26); overflow: auto; }
+.finance-exception-dialog::backdrop { background: rgba(20, 30, 44, .48); }
+.finance-exception-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 17px; border-bottom: 1px solid var(--finance-exceptions-line); }
+.finance-exception-dialog h2 { margin-top: 5px; color: var(--finance-exceptions-text); font-size: 20px; }
+.finance-exception-dialog-kicker { color: var(--finance-exceptions-primary); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.finance-exception-dialog .close { display: grid; width: 32px; height: 32px; place-items: center; color: var(--finance-exceptions-muted); background: #fff; border: 1px solid var(--finance-exceptions-line); border-radius: 7px; font-size: 22px; line-height: 1; cursor: pointer; }
+.finance-exception-dialog .close:hover { color: var(--finance-exceptions-text); background: #f7f9fc; }
+.finance-exception-dialog-body { padding: 0 22px 22px; }
+.finance-exception-dialog-body .admin-order-subscription-section { margin: 0; padding: 20px 0 0; background: transparent; border: 0; box-shadow: none; }
+.finance-exception-dialog-body .admin-order-subscription-section > h3 { display: none; }
+
+@media (max-width: 680px) {
+  .finance-exception-card > header { align-items: flex-start; flex-direction: column; justify-content: center; gap: 5px; padding: 12px 14px; }
+  .admin-page .admin-stage .finance-exceptions-heading { gap: 10px; }
+  .finance-exceptions-heading .admin-kicker { display: none; }
+  .finance-exception-filters { margin-top: 12px; }
+  .finance-exception-search { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+  .finance-exception-search label:first-child { grid-column: 1 / -1; }
+  .admin-page .admin-stage .finance-exception-search input { min-width: 0; padding-inline: 6px; }
+  .admin-page .admin-stage .finance-exception-table[data-history=false] :is(th, td):last-child { position: sticky; right: 0; background: white; box-shadow: -4px 0 8px #26364b0a; }
+  .finance-exception-search label, .finance-exception-search label:first-child, .finance-exception-search > button { width: 100%; flex: none; min-width: 0; }
+  .finance-exception-dialog { width: calc(100% - 18px); max-height: calc(100vh - 18px); }
+  .finance-exception-dialog > header, .finance-exception-dialog-body { padding-left: 16px; padding-right: 16px; }
+}
+
+@media (max-width: 355px) {
+  .finance-exception-search label { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finance-exception-table button, .finance-exception-table a, .finance-exception-filters button { transition: none; }
+}
