@@ -51,6 +51,7 @@ import './ConsumerLayout.css';
 import AdminSubscriptionOrdersPage from './pages/AdminSubscriptionOrdersPage';
 import AdminSaasPlansPage from './pages/AdminSaasPlansPage';
 import AdminResellersPage from './pages/AdminResellersPage';
+import SalesLeadsPage from './pages/SalesLeadsPage';
 import ResellerPage from './pages/ResellerPage';
 import ResellerLoginPage from './pages/ResellerLoginPage';
 import { appSurface } from './services/portalLinks';
@@ -129,6 +130,7 @@ function App() {
           <Route path="/admin/certification-payments" element={<AdminRoute><Navigate to="/admin/certifications?view=billing" replace /></AdminRoute>} />
           <Route path="/admin/saas-plans" element={<AdminRoute><AdminSaasPlansPage /></AdminRoute>} />
           <Route path="/admin/resellers" element={<AdminRoute><AdminResellersPage /></AdminRoute>} />
+          <Route path="/admin/resellers/leads" element={<AdminRoute><SalesLeadsPage admin /></AdminRoute>} />
           <Route path="/reseller/login" element={isAuthenticated ? <Navigate to={role === 'reseller' ? '/reseller' : '/'} replace /> : <ResellerLoginPage />} />
           <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPage /></RoleRoute>} />
           <Route path="/login" element={isAuthenticated ? <Navigate to={safeLoginDestination(new URLSearchParams(location.search).get('next')) || (role === 'business' ? '/business' : role === 'admin' ? '/admin' : role === 'reseller' ? '/reseller' : '/')} replace /> : <LoginPage />} />

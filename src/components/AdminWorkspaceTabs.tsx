@@ -11,6 +11,7 @@ const tabs: Record<WorkspaceGroup, { path: string; label: string }[]> = {
   ],
   saas: [
     { path: '/admin/resellers', label: '代理管理' },
+    { path: '/admin/resellers/leads', label: '客户线索' },
     { path: '/admin/subscription-orders', label: '订阅订单' },
     { path: '/admin/saas-plans', label: '套餐管理' },
   ],

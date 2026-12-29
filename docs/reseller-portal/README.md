@@ -88,6 +88,14 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：管理端客户线索页面
+
+- 移植 `SalesLeadsPage`、`SalesLeadsPage.css` 和 `resellerFollowUp.ts`。
+- 新增管理端路由 `/admin/resellers/leads`。
+- 管理端 SaaS 导航增加“客户线索”页签。
+- 页面接入已移植的 `/api/v1/saas/leads` 接口，支持线索列表、筛选、新建、跟进、分配、释放和关联企业。
+- 前端 `tsc` 和 `npm run build` 已通过。
+
 ### 2026-12-29：管理端财务与结算接口
 
 - 移植 `SaasSettlementReceiptService`，支持结算凭证上传、下载和代理端凭据读取。
