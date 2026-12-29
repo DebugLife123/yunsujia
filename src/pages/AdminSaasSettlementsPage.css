@@ -1,0 +1,68 @@
+.admin-saas-reconciliation { width: min(1380px, 100%); margin-inline: auto; padding: 8px 28px 36px; }
+.admin-saas-reconciliation-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.admin-saas-reconciliation-heading h1 { margin: 5px 0 0; color: var(--admin-text); font-size: 22px; font-weight: 650; }
+.admin-saas-reconciliation-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; margin: 20px 0; color: var(--admin-text-2); font-size: 13px; }
+.admin-saas-reconciliation-controls label { display: grid; gap: 6px; color: var(--admin-text); }
+.admin-saas-reconciliation-controls input { min-height: 38px; padding: 0 10px; color: var(--admin-text); background: white; border: 1px solid var(--admin-line-strong); border-radius: var(--admin-radius-control); font: inherit; }
+.admin-saas-reconciliation-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--admin-line); border: 1px solid var(--admin-line); }
+.admin-saas-reconciliation-summary div { min-width: 0; padding: 15px 16px; background: var(--admin-surface, #fff); }
+.admin-saas-reconciliation-summary dt { color: var(--admin-text-2); font-size: 12px; }
+.admin-saas-reconciliation-summary dd { margin: 7px 0 0; color: var(--admin-text); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.admin-saas-reconciliation-note { max-width: 900px; margin: 16px 0; color: var(--admin-text-2); font-size: 12px; line-height: 1.6; }
+.admin-saas-reconciliation-table-wrap { overflow-x: auto; border: 1px solid var(--admin-line); }
+.admin-saas-reconciliation-table { width: 100%; min-width: 880px; border-collapse: collapse; text-align: left; }
+.admin-saas-reconciliation-table th, .admin-saas-reconciliation-table td { padding: 12px 14px; border-bottom: 1px solid var(--admin-line); font-size: 13px; font-variant-numeric: tabular-nums; }
+.admin-saas-reconciliation-table thead th { color: var(--admin-text-2); background: var(--admin-surface-soft, #f6f8fb); font-weight: 600; }
+.admin-saas-reconciliation-table tbody th { min-width: 180px; color: var(--admin-text); font-weight: 600; }
+.admin-saas-reconciliation-table tbody th span, .admin-saas-reconciliation-table tbody th small { display: block; }
+.admin-saas-reconciliation-table tbody th small { margin-top: 4px; color: var(--admin-text-2); font-size: 11px; font-weight: 400; }
+.admin-saas-reconciliation-table tbody td { white-space: nowrap; }
+.admin-saas-reconciliation-table-wrap > p { padding: 0 14px; color: var(--admin-text-2); font-size: 13px; }
+@media (max-width: 700px) {
+  .admin-saas-reconciliation { padding-inline: 16px; }
+  .admin-saas-reconciliation-heading { align-items: start; }
+  .admin-saas-reconciliation-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-saas-reconciliation-summary dd { font-size: 17px; }
+}
+.admin-saas-reconciliation-receipts details { min-width: 85px; }
+.admin-saas-reconciliation-receipts summary { color: var(--admin-primary); cursor: pointer; }
+.admin-saas-reconciliation-receipts ul { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.admin-saas-reconciliation-receipts li { display: grid; gap: 4px; max-width: 220px; white-space: normal; overflow-wrap: anywhere; }
+.admin-saas-reconciliation-receipts li span { color: var(--admin-text-2); }
+
+.admin-withdrawals { margin: 20px 0; padding: 16px; background: var(--admin-surface, #fff); border: 1px solid var(--admin-line); border-radius: var(--admin-radius-control); font-size: 13px; color: var(--admin-text); }
+.admin-withdrawals h2 { margin: 0; font-size: 16px; }
+.admin-withdrawals > p { margin: 10px 0 0; }
+.admin-withdrawals article { margin-top: 12px; border-top: 1px solid var(--admin-line); }
+.admin-withdrawal-line { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 130px auto; gap: 14px; padding-top: 12px; align-items: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.admin-withdrawal-line small { display: block; margin-top: 5px; font-size: 12px; color: var(--admin-text-2); }
+.admin-withdrawal-line > span { color: var(--admin-primary); font-weight: 600; }
+.admin-withdrawals summary { margin-top: 10px; cursor: pointer; }
+.admin-withdrawals .admin-reseller-form { width: 100%; max-width: 680px; margin-top: 12px; }
+@media (max-width: 850px) {
+  .admin-withdrawal-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.finance-overview { padding: 18px; margin-bottom: 16px; background: var(--admin-surface, white); border: 1px solid var(--admin-line); color: var(--admin-text); font-size: 13px; font-variant-numeric: tabular-nums; }
+.finance-ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 22px; }
+.finance-ledger h2 { margin: 0; font-size: 15px; }
+.finance-ledger dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 9px; }
+.finance-ledger dt::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; }
+.finance-ledger dd { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.finance-band { display: flex; overflow: hidden; height: 7px; border-radius: 4px; background: var(--admin-line); }
+.finance-band span:nth-child(1), .finance-ledger dl > div:nth-child(1) dt::before { background: #167f73; }
+.finance-band span:nth-child(2), .finance-ledger dl > div:nth-child(2) dt::before { background: #5486bf; }
+.finance-band span:nth-child(3), .finance-ledger dl > div:nth-child(3) dt::before { background: #c97f25; }
+.finance-band span:nth-child(4), .finance-ledger dl > div:nth-child(4) dt::before { background: #84759a; }
+.finance-overview p { color: var(--admin-text-2); margin: 12px 0; line-height: 1.6; }
+.finance-overview summary { cursor: pointer; color: var(--admin-primary); font-weight: 600; }
+.finance-overview select { margin: 12px 0; padding: 6px; }
+.finance-regions { overflow-x: auto; }
+.finance-regions table { width: 100%; min-width: 490px; border-collapse: collapse; }
+.finance-regions :is(td, th) { padding: 9px; text-align: right; border-top: 1px solid var(--admin-line); }
+.finance-regions th:first-child { text-align: left; }
+.finance-regions tfoot { font-weight: 650; }
+.settlement-receipt-action { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.settlement-receipt-action button, .settlement-receipt-action label { border: 0; padding: 0; color: var(--color-primary); background: transparent; cursor: pointer; font-size: 11px; }
+.settlement-receipt-action input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.settlement-receipt-action small { color: #b24747; }

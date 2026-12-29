@@ -1,0 +1,8 @@
+.saas-dispute, .saas-dispute-form { margin: 14px 0; padding: 14px; border: 1px solid #cddad7; border-radius: 8px; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.saas-dispute[data-held=true] { border-left: 4px solid #c97f25; background: #c97f250c; }
+.saas-dispute p { margin: 4px 0; white-space: pre-wrap; }
+.saas-dispute-form summary { cursor: pointer; font-weight: 600; }
+.saas-dispute-form label { display: grid; gap: 6px; margin: 10px 0; }
+.saas-dispute-form textarea { font: inherit; resize: vertical; min-height: 58px; width: 100%; padding: 8px; background: white; color: #203640; border: 1px solid #cddad7; border-radius: 5px; }
+.saas-dispute-form button { margin: 6px 8px 0 0; min-height: 36px; cursor: pointer; }
+.saas-dispute-form button:focus-visible, .saas-dispute-form textarea:focus-visible { outline: 2px solid #167f73; outline-offset: 2px; }

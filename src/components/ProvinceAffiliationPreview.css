@@ -1,0 +1,25 @@
+.province-affiliation-preview {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-line, #dce5ef);
+  border-inline-start: 3px solid var(--admin-primary, #2563eb);
+  border-radius: var(--admin-radius-control, 8px);
+  background: var(--admin-primary-soft, #eff6ff);
+  color: var(--admin-text, #243247);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.province-affiliation-preview > div {
+  display: grid;
+  gap: 4px;
+}
+
+.province-affiliation-preview span {
+  color: var(--admin-text-2, #52647a);
+}

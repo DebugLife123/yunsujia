@@ -88,6 +88,13 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：管理端代理管理新页面
+
+- 移植 `AdminResellersPage`、`AdminResellerTerritory`、`AdminResellerSettlements`、`ServiceAssignments`、`PromotionPerformance`、`ProvinceAffiliationPreview`、`SettlementReceiptAction`、`SettlementDisputes`。
+- 移植 `services/saasRevenue.ts`、`services/resellerAffiliation.ts` 及相关样式。
+- 管理端 `/admin/resellers` 现在使用新代理管理页面，支持区域、合同入口、结算、转交代管、推广业绩和管理操作。
+- 前端 `tsc` / `npm run build` 通过。
+
 ### 2026-12-29：管理端代理合同页面
 
 - 移植 `ResellerContractsPage.tsx/.css` 和 `SaasRegionFields.tsx/.css`。

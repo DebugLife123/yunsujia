@@ -756,3 +756,81 @@
   background: var(--admin-primary-soft);
   border-color: #bfd2ee;
 }
+.admin-reseller-security { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 24px; padding: 16px 18px; background: #f8fafc; border: 1px solid #e7edf5; border-radius: 10px; }
+.admin-reseller-security h3 { margin: 0; color: #29364a; font-size: 15px; }
+.admin-reseller-security p { margin: 5px 0 0; color: #7b8798; font-size: 12px; line-height: 1.5; }
+.admin-reseller-security button { flex: none; min-height: 36px; padding: 0 13px; color: #2563eb; background: #fff; border: 1px solid #cddcf7; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 650; }
+.admin-reseller-territory { margin-top: 24px; padding: 16px 18px; border: 1px solid var(--admin-line); border-radius: 10px; }
+.admin-reseller-settlements ul { display: grid; gap: 4px; margin: 8px 0 0; padding-inline-start: 20px; color: var(--admin-text-2); font-size: 12px; overflow-wrap: anywhere; }
+.admin-reseller-settlements h4 { margin: 14px 0 4px; color: var(--admin-text); font-size: 13px; }
+.admin-reseller-settlements details { margin-top: 10px; color: var(--admin-text-2); font-size: 13px; }
+.admin-reseller-settlements summary { width: fit-content; cursor: pointer; }
+.settlement-changes details { padding: 12px; border: 1px solid var(--admin-line-strong); border-radius: var(--admin-radius-control); overflow-wrap: anywhere; }
+.settlement-changes summary { font-weight: 600; }
+.settlement-changes .admin-reseller-form button[value='REJECTED'] { background: white; color: #9f372c; border: 1px solid currentColor; }
+.admin-reseller-settlement-month { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13px; }
+.admin-reseller-settlement-month input, .admin-reseller-settlements button:not([type='submit']) { min-height: 36px; padding: 0 10px; color: var(--admin-text); background: white; border: 1px solid var(--admin-line-strong); border-radius: var(--admin-radius-control); font: inherit; }
+.admin-reseller-settlement-bill { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--admin-line); }
+.admin-reseller-settlement-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.admin-reseller-form .admin-reseller-settlement-confirmation { flex-direction: row; align-items: center; }
+.admin-reseller-settlement-confirmation input[type='checkbox'] { flex: none; width: 16px; min-height: 16px; margin: 0; }
+.admin-reseller-territory h3 { color: var(--admin-text); font-size: 15px; }
+.admin-reseller-territory p { margin-top: 9px; color: var(--admin-text-2); font-size: 12px; line-height: 1.55; }
+.admin-reseller-territory h4 { margin: 16px 0 4px; color: var(--admin-text); font-size: 13px; }
+.admin-reseller-territory-list ul { margin: 0; padding: 0; list-style: none; }
+.admin-reseller-territory-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--admin-line); font-size: 13px; }
+.admin-reseller-territory-list li > div { display: grid; gap: 4px; }
+.admin-reseller-territory-list li span { color: var(--admin-text-2); font-size: 12px; }
+.admin-reseller-territory-end { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.admin-reseller-territory-end label { display: grid; gap: 4px; }
+.admin-reseller-territory select, .admin-reseller-territory-end input, .admin-reseller-territory-list button { min-height: 36px; padding: 0 10px; color: var(--admin-text); background: white; border: 1px solid var(--admin-line-strong); border-radius: var(--admin-radius-control); font: inherit; }
+.admin-reseller-reset-result { margin: 20px 0 0; padding: 14px; color: #243b53; background: #f3f8ff; border: 1px solid #cfe0fb; border-radius: 8px; font: 600 14px/1.8 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+.admin-reseller-reset-hint { margin: 12px 0 0; color: #7b8798; font-size: 12px; line-height: 1.6; }
+.admin-reseller-reset-modal footer { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
+.admin-reseller-reset-modal footer button { min-height: 38px; padding: 0 15px; color: #fff; background: #2563eb; border: 1px solid #2563eb; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 650; }
+.admin-reseller-reset-modal footer .admin-reseller-modal-cancel { color: #526176; background: #fff; border-color: #dbe3ed; }
+
+.admin-reseller-level {
+  display: inline-block;
+  padding: 4px 8px;
+  color: var(--admin-primary);
+  background: #edf4ff;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.admin-reseller-level:is([data-level='PENDING'], [data-level='UNASSIGNED']) {
+  color: #775118;
+  background: #fdf3dd;
+}
+.admin-reseller-assignment-hint { color: var(--admin-text-2); font-size: 12px; }
+.admin-reseller-initial-territory {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 10px 14px 0;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-control);
+}
+.admin-reseller-initial-territory legend { padding-inline: 5px; color: var(--admin-text); font-size: 13px; font-weight: 650; }
+.admin-reseller-initial-territory > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.admin-reseller-initial-territory input { min-width: 0; }
+.admin-reseller-initial-territory select {
+  min-height: 40px;
+  padding-inline: 11px;
+  color: var(--admin-text);
+  background: #fff;
+  border: 1px solid var(--admin-line-strong);
+  border-radius: var(--admin-radius-control);
+  font: inherit;
+}
+@media (max-width: 540px) {
+  .admin-reseller-initial-territory > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+.admin-reseller-territory .province-affiliation-preview { margin-top: 14px; }
+.admin-reseller-affiliation-history summary { width: fit-content; cursor: pointer; color: var(--admin-primary); }
+.admin-reseller-affiliation-history dl { margin: 8px 0 0; display: grid; gap: 4px; }
+.admin-reseller-affiliation-history dl > div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.admin-reseller-affiliation-history dt { color: var(--admin-text-2); }
+.admin-reseller-affiliation-history dd { margin: 0; overflow-wrap: anywhere; }
