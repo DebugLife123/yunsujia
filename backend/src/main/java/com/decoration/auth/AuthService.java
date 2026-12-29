@@ -149,7 +149,16 @@ public class AuthService {
         return login(request, true, userAgent, ipAddress);
     }
 
+    @Transactional
+    public AuthResponse resellerLogin(LoginRequest request, String userAgent, String ipAddress) {
+        return login(request, false, userAgent, ipAddress, "RESELLER_ADMIN");
+    }
+
     private AuthResponse login(LoginRequest request, boolean adminOnly, String userAgent, String ipAddress) {
+        return login(request, adminOnly, userAgent, ipAddress, null);
+    }
+
+    private AuthResponse login(LoginRequest request, boolean adminOnly, String userAgent, String ipAddress, String requiredRole) {
         var phoneLogin = isPhone(request.identifierType());
         if (adminOnly && phoneLogin) throw new BusinessApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "管理员请使用邮箱登录");
         var email = phoneLogin ? null : normalizeEmail(request.email());
@@ -177,6 +186,9 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
         }
         if (adminOnly != ("PLATFORM_ADMIN".equals(account.role()))) {
             throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "管理员账号或密码不正确");
+        }
+        if (requiredRole != null && !requiredRole.equals(account.role())) {
+            throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "代理账号或密码不正确");
         }
         if (request.accountType() != null && !account.accountType().equals(normalizeAccountType(request.accountType()))) {
             throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "邮箱或密码不正确");

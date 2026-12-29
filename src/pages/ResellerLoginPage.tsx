@@ -19,7 +19,7 @@ export default function ResellerLoginPage() {
     setError('');
     setPending(true);
     try {
-      const session = await authRequest<AuthSession>('/api/v1/auth/login', { email, password, accountType: 'PERSONAL' });
+      const session = await authRequest<AuthSession>('/api/v1/auth/reseller/login', { email, password, accountType: 'PERSONAL' });
       if (session.user.role !== 'RESELLER_ADMIN') throw new Error('该账号没有代理后台权限。');
       setAuthSession(session);
       const next = new URLSearchParams(location.search).get('next');

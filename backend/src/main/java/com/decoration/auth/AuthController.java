@@ -78,6 +78,11 @@ public class AuthController {
         return ApiResponse.success(service.adminLogin(request, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr()));
     }
 
+    @PostMapping("/reseller/login")
+    public ApiResponse<AuthResponse> resellerLogin(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        return ApiResponse.success(service.resellerLogin(request, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr()));
+    }
+
     @GetMapping("/me")
     public ApiResponse<AuthDtos.User> me(@AuthenticationPrincipal Jwt jwt) {
         return ApiResponse.success(service.currentUser(UUID.fromString(jwt.getSubject())));
