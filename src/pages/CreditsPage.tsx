@@ -146,18 +146,19 @@ export default function CreditsPage() {
   };
 
   return <div className="credits-page">
-    <header className="credits-heading"><div><h1>我的积分</h1></div><button type="button" onClick={() => void load()} disabled={loading}>{loading ? '同步中' : '刷新'}</button></header>
+    <header className="credits-heading"><div><span>ACCOUNT / CREDITS</span><h1>我的积分</h1></div><button type="button" onClick={() => void load()} disabled={loading}>{loading ? '同步中' : '刷新'}</button></header>
     {error && <div className="credits-error" role="alert">{error}</div>}
     <section className="credits-summary">
-      <div><small>可用积分</small><strong>{summary?.account.balance ?? 0}</strong></div>
+      <div><small>可用积分</small><strong>{summary?.account.balance ?? 0}</strong><span>生成费用以各创作页面确认价格为准</span></div>
+      <p>积分用于效果图生成；充值完成后积分会记入账户。</p>
     </section>
     <section id="recharge" className="credits-recharge" aria-labelledby="credits-recharge-title">
-      <div className="credits-recharge-heading"><div><h2 id="credits-recharge-title">充值积分</h2></div><small>{rechargeRate ? `¥1 = ${rechargeRate} 积分` : '正在读取充值比例'}</small></div>
+      <div className="credits-recharge-heading"><div><span>RECHARGE</span><h2 id="credits-recharge-title">充值积分</h2></div><small>{rechargeRate ? `¥1 = ${rechargeRate} 积分` : '正在读取充值比例'}</small></div>
       {rateError && <p className="credits-error" role="alert">{rateError}</p>}
       <div className="credits-plans" role="radiogroup" aria-label="选择充值档位">
         {rechargePlans.map((plan, index) => <button key={plan.credits} type="button" role="radio" aria-checked={selectedPlan === index} className={selectedPlan === index ? 'selected' : ''} onClick={() => setSelectedPlan(index)}><strong>{plan.credits} <span>积分</span></strong><small>{rechargeRate ? `¥${planPrice(plan.credits, rechargeRate)}` : '价格读取中'}</small></button>)}
       </div>
-      <div className="credits-recharge-footer"><p>{paymentChannels.length ? paymentChannels.map((channel) => rechargePaymentLabels[channel]).join(' · ') : '在线付款暂未开放'}</p><button type="button" disabled={!rechargeRate || orderBusy} onClick={() => setShowConfirmation(true)}>创建充值订单</button></div>
+      <div className="credits-recharge-footer"><p>{paymentChannels.length ? paymentChannels.map((channel) => rechargePaymentLabels[channel]).join(' · ') : '在线付款暂未开放。创建订单后，请联系平台核实线下付款方式；确认到账后发放积分。'}</p><button type="button" disabled={!rechargeRate || orderBusy} onClick={() => setShowConfirmation(true)}>创建充值订单</button></div>
       {testProduct?.enabled && <div className="credits-test-product">
         <div><span>PAYMENT TEST</span><strong>{testProduct.name}</strong><small>¥{(testProduct.priceCents / 100).toFixed(2)} · 到账 {testProduct.credits} 积分（验证完成后下架）</small></div>
         <button type="button" disabled={testOrderBusy || !paymentChannels.length} onClick={() => void createTestOrder()}>{testOrderBusy ? '创建中…' : `¥${(testProduct.priceCents / 100).toFixed(2)} 支付验证`}</button>
