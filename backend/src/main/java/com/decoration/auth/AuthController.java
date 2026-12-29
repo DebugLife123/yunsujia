@@ -101,6 +101,14 @@ public class AuthController {
         return ApiResponse.success(null);
     }
 
+    @PatchMapping("/me/password/initial")
+    public ApiResponse<AuthResponse> changeInitialPassword(@AuthenticationPrincipal Jwt jwt,
+                                                            @Valid @RequestBody AuthDtos.InitialPasswordChangeRequest request,
+                                                            HttpServletRequest httpRequest) {
+        return ApiResponse.success(service.changeInitialPassword(userId(jwt), sessionId(jwt),
+                httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr(), request));
+    }
+
     @GetMapping("/me/sessions")
     public ApiResponse<java.util.List<AuthDtos.UserSession>> sessions(@AuthenticationPrincipal Jwt jwt) {
         return ApiResponse.success(service.sessions(userId(jwt), sessionId(jwt)));

@@ -88,6 +88,19 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：代理首次登录改密
+
+- `AuthDtos.User` 增加 `passwordChangeRequired`，登录和当前用户查询返回该字段。
+- `AuthService` 增加 `changeInitialPassword`：
+  - 校验账号处于待改密状态
+  - 禁止与临时密码相同
+  - 更新密码并清除待改密标记
+  - 撤销该账号旧会话并返回新会话
+- 新增接口 `PATCH /api/v1/auth/me/password/initial`。
+- 代理登录页检测 `passwordChangeRequired`，自动进入 `/reseller/initial-password`。
+- 增加代理初始密码页面路由。
+- 前端 `tsc` / `npm run build`、后端 `mvn -DskipTests package` 通过。
+
 ### 2026-12-29：代理门户前端
 
 - 移植 `ResellerPortalLayout`、`ResellerPage`、`ResellerRevenuePage`、`ResellerExitPage`、`ResellerInitialPasswordPage`、`ResellerPromotion`、`ResellerCompanyFollowUps`、`ResellerCompanyRenewals`、`ResellerCityRecommendationsPage`、`CityManagementPage`。

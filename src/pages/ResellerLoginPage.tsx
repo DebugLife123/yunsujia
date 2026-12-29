@@ -23,6 +23,10 @@ export default function ResellerLoginPage() {
       const session = await authRequest<AuthSession>('/api/v1/auth/reseller/login', { email, password, accountType: 'PERSONAL' });
       if (session.user.role !== 'RESELLER_ADMIN') throw new Error('该账号没有代理后台权限。');
       setAuthSession(session);
+      if (session.user.passwordChangeRequired) {
+        navigate('/reseller/initial-password', { replace: true });
+        return;
+      }
       const next = new URLSearchParams(location.search).get('next');
       navigate(next?.startsWith('/reseller') ? next : '/reseller', { replace: true });
     } catch (requestError) {

@@ -60,6 +60,7 @@ import CityManagementPage from './pages/CityManagementPage';
 import ResellerCityRecommendationsPage from './pages/ResellerCityRecommendationsPage';
 import ResellerPage from './pages/ResellerPage';
 import ResellerLoginPage from './pages/ResellerLoginPage';
+import ResellerInitialPasswordPage from './pages/ResellerInitialPasswordPage';
 import { appSurface } from './services/portalLinks';
 
 function RoleRoute({ role, children }: { role: 'consumer' | 'business' | 'reseller'; children: ReactNode }) {
@@ -114,6 +115,7 @@ function App() {
         <main className="app-main">
           <Routes>
             <Route path="/reseller/login" element={isAuthenticated && role === 'reseller' ? <Navigate to="/reseller" replace /> : <ResellerLoginPage />} />
+            <Route path="/reseller/initial-password" element={<RoleRoute role="reseller"><ResellerInitialPasswordPage /></RoleRoute>} />
             <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPortalLayout /></RoleRoute>}>
               <Route index element={<ResellerPage />} />
               <Route path="contracts" element={<ResellerContractsPage />} />
@@ -149,6 +151,7 @@ function App() {
           <Route path="/admin/resellers/leads" element={<AdminRoute><SalesLeadsPage admin /></AdminRoute>} />
           <Route path="/admin/resellers/contracts" element={<AdminRoute><ResellerContractsPage admin /></AdminRoute>} />
           <Route path="/reseller/login" element={isAuthenticated ? <Navigate to={role === 'reseller' ? '/reseller' : '/'} replace /> : <ResellerLoginPage />} />
+          <Route path="/reseller/initial-password" element={<RoleRoute role="reseller"><ResellerInitialPasswordPage /></RoleRoute>} />
           <Route path="/reseller" element={<RoleRoute role="reseller"><ResellerPortalLayout /></RoleRoute>}>
             <Route index element={<ResellerPage />} />
             <Route path="contracts" element={<ResellerContractsPage />} />

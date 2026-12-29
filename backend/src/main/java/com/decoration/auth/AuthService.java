@@ -6,6 +6,7 @@ import com.decoration.auth.AuthDtos.RegisterRequest;
 import com.decoration.auth.AuthDtos.SmsLoginRequest;
 import com.decoration.auth.AuthDtos.UpdateProfileRequest;
 import com.decoration.auth.AuthDtos.ChangePasswordRequest;
+import com.decoration.auth.AuthDtos.InitialPasswordChangeRequest;
 import com.decoration.auth.AuthDtos.User;
 import com.decoration.shared.api.BusinessApiException;
 import com.nimbusds.jose.JOSEException;
@@ -102,7 +103,7 @@ public class AuthService {
             throw new BusinessApiException(HttpStatus.CONFLICT, "ACCOUNT_EXISTS", phoneLogin ? "该手机号已注册" : "该邮箱已注册");
         }
         return issue(userId, email, phone, request.displayName().trim(), accountType, companyId, role,
-                createdAt, null, null, userAgent, ipAddress);
+                createdAt, null, null, false, userAgent, ipAddress);
     }
 
     @Transactional
@@ -115,7 +116,7 @@ public class AuthService {
         var phone = normalizePhone(request.phone());
         var rows = jdbc.query("""
                 select id, email, phone, password_hash, display_name, account_type, company_id, role,
-                       created_at, last_login_at, avatar_id, account_status
+                       created_at, last_login_at, avatar_id, account_status, password_change_required
                 from auth_users where regexp_replace(phone, '[^0-9+]', '', 'g') in (?, ?) for update
                 """,
                 (rs, row) -> new Account(rs.getObject("id", UUID.class), rs.getString("email"), rs.getString("phone"),
@@ -123,7 +124,7 @@ public class AuthService {
                         rs.getObject("company_id", UUID.class), rs.getString("role"),
                         rs.getTimestamp("created_at").toInstant(),
                         rs.getTimestamp("last_login_at") == null ? null : rs.getTimestamp("last_login_at").toInstant(),
-                        rs.getObject("avatar_id", UUID.class), rs.getString("account_status")),
+                        rs.getObject("avatar_id", UUID.class), rs.getString("account_status"), rs.getBoolean("password_change_required")),
                 phone, "+86" + phone);
         if (rows.isEmpty()) {
             throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "手机号或验证码不正确");
@@ -141,7 +142,7 @@ public class AuthService {
         var lastLoginAt = Instant.now();
         jdbc.update("update auth_users set last_login_at = ? where id = ?", Timestamp.from(lastLoginAt), account.id());
         return issue(account.id(), account.email(), account.phone(), account.displayName(), account.accountType(), account.companyId(),
-                account.role(), account.createdAt(), lastLoginAt, account.avatarId(), userAgent, ipAddress);
+                account.role(), account.createdAt(), lastLoginAt, account.avatarId(), account.passwordChangeRequired(), userAgent, ipAddress);
     }
 
     @Transactional
@@ -167,14 +168,14 @@ public class AuthService {
         else validateEmail(email);
         var rows = jdbc.query("""
                 select id, email, phone, password_hash, display_name, account_type, company_id, role,
-                       created_at, last_login_at, avatar_id, account_status
+                       created_at, last_login_at, avatar_id, account_status, password_change_required
 from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '', 'g') = ?" : " lower(email) = ?") + " for update",
                 (rs, row) -> new Account(rs.getObject("id", UUID.class), rs.getString("email"), rs.getString("phone"),
                 rs.getString("password_hash"), rs.getString("display_name"), rs.getString("account_type"),
                 rs.getObject("company_id", UUID.class), rs.getString("role"),
                 rs.getTimestamp("created_at").toInstant(),
                 rs.getTimestamp("last_login_at") == null ? null : rs.getTimestamp("last_login_at").toInstant(),
-                rs.getObject("avatar_id", UUID.class), rs.getString("account_status")), phoneLogin ? phone : email);
+                rs.getObject("avatar_id", UUID.class), rs.getString("account_status"), rs.getBoolean("password_change_required")), phoneLogin ? phone : email);
         if (rows.isEmpty() || !passwordEncoder.matches(request.password(), rows.getFirst().passwordHash())) {
             throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", phoneLogin ? "手机号或密码不正确" : "邮箱或密码不正确");
         }
@@ -196,13 +197,42 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
         var lastLoginAt = Instant.now();
         jdbc.update("update auth_users set last_login_at = ? where id = ?", Timestamp.from(lastLoginAt), account.id());
         return issue(account.id(), account.email(), account.phone(), account.displayName(), account.accountType(), account.companyId(),
-                account.role(), account.createdAt(), lastLoginAt, account.avatarId(), userAgent, ipAddress);
+                account.role(), account.createdAt(), lastLoginAt, account.avatarId(), account.passwordChangeRequired(), userAgent, ipAddress);
+    }
+
+    @Transactional
+    public AuthResponse changeInitialPassword(UUID userId, UUID sessionId, String userAgent, String ipAddress,
+                                               InitialPasswordChangeRequest request) {
+        var newPassword = request.newPassword();
+        if (newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "密码不能超过 72 个 UTF-8 字节");
+        }
+        var rows = jdbc.query("""
+                select password_hash, password_change_required from auth_users
+                where id = ? and account_status = 'ACTIVE' for update
+                """, (rs, row) -> new PasswordState(rs.getString("password_hash"), rs.getBoolean("password_change_required")), userId);
+        if (rows.isEmpty()) {
+            throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "账号不存在或已失效");
+        }
+        var credentials = rows.getFirst();
+        if (!credentials.changeRequired()) {
+            throw new BusinessApiException(HttpStatus.CONFLICT, "PASSWORD_CHANGE_NOT_REQUIRED", "当前账号不需要修改临时密码");
+        }
+        if (passwordEncoder.matches(newPassword, credentials.hash())) {
+            throw new BusinessApiException(HttpStatus.BAD_REQUEST, "PASSWORD_UNCHANGED", "新密码不能与临时密码相同");
+        }
+        jdbc.update("update auth_users set password_hash = ?, password_change_required = false where id = ?",
+                passwordEncoder.encode(newPassword), userId);
+        jdbc.update("update auth_sessions set revoked_at = now() where user_id = ? and revoked_at is null", userId);
+        var account = currentUser(userId);
+        return issue(account.id(), account.email(), account.phone(), account.displayName(), account.accountType(), account.companyId(),
+                account.role(), account.createdAt(), account.lastLoginAt(), account.avatarId(), false, userAgent, ipAddress);
     }
 
     public User currentUser(UUID userId) {
         var rows = jdbc.query("""
                         select id, email, phone, display_name, account_type, company_id, role,
-                               created_at, last_login_at, avatar_id
+                               created_at, last_login_at, avatar_id, password_change_required
                         from auth_users where id = ? and account_status = 'ACTIVE'
                         """,
                 (rs, row) -> new User(rs.getObject("id", UUID.class), rs.getString("email"), rs.getString("phone"),
@@ -210,7 +240,7 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
                         rs.getObject("company_id", UUID.class), rs.getString("role"),
                         rs.getTimestamp("created_at").toInstant(),
                         rs.getTimestamp("last_login_at") == null ? null : rs.getTimestamp("last_login_at").toInstant(),
-                        rs.getObject("avatar_id", UUID.class)), userId);
+                        rs.getObject("avatar_id", UUID.class), rs.getBoolean("password_change_required")), userId);
         if (rows.isEmpty()) throw new BusinessApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "账号不存在或已失效");
         return rows.getFirst();
     }
@@ -273,7 +303,8 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
     }
 
     private AuthResponse issue(UUID id, String email, String phone, String displayName, String accountType, UUID companyId, String role,
-                               Instant createdAt, Instant lastLoginAt, UUID avatarId, String userAgent, String ipAddress) {
+                               Instant createdAt, Instant lastLoginAt, UUID avatarId, boolean passwordChangeRequired,
+                               String userAgent, String ipAddress) {
         var issuedAt = Instant.now();
         var sessionId = UUID.randomUUID();
         var expiresAt = issuedAt.plusSeconds(TOKEN_LIFETIME_SECONDS);
@@ -289,6 +320,7 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
                 .claim("roles", List.of(role))
                 .issueTime(Date.from(issuedAt))
                 .expirationTime(Date.from(expiresAt));
+        if (passwordChangeRequired) claimsBuilder.claim("passwordChangeRequired", true);
         claimsBuilder.claim("companyId", (companyId == null ? id : companyId).toString());
         var claims = claimsBuilder.build();
         try {
@@ -296,7 +328,7 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
             signed.sign(new MACSigner(jwtSecret));
             return new AuthResponse(signed.serialize(), TOKEN_LIFETIME_SECONDS,
                     new User(id, email, phone, displayName, accountType.toLowerCase(Locale.ROOT), companyId, role,
-                            createdAt, lastLoginAt, avatarId));
+                            createdAt, lastLoginAt, avatarId, passwordChangeRequired));
         } catch (JOSEException exception) {
             throw new IllegalStateException("Unable to issue access token", exception);
         }
@@ -354,7 +386,11 @@ from auth_users where """ + (phoneLogin ? " regexp_replace(phone, '[^0-9+]', '',
         return normalized;
     }
 
+    private record PasswordState(String hash, boolean changeRequired) {
+    }
+
     private record Account(UUID id, String email, String phone, String passwordHash, String displayName, String accountType,
-                           UUID companyId, String role, Instant createdAt, Instant lastLoginAt, UUID avatarId, String status) {
+                           UUID companyId, String role, Instant createdAt, Instant lastLoginAt, UUID avatarId, String status,
+                           boolean passwordChangeRequired) {
     }
 }

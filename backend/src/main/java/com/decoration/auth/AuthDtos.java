@@ -60,12 +60,16 @@ public final class AuthDtos {
             @NotBlank @Size(min = 8, max = 128) String newPassword) {
     }
 
+    public record InitialPasswordChangeRequest(
+            @NotBlank @Size(min = 8, max = 72) String newPassword) {
+    }
+
     public record UserSession(UUID id, String deviceName, String userAgent, String ipAddress,
                               Instant createdAt, Instant lastSeenAt, Instant expiresAt, boolean current) {
     }
 
     public record User(UUID id, String email, String phone, String displayName, String accountType, UUID companyId, String role,
-                       Instant createdAt, Instant lastLoginAt, UUID avatarId) {
+                       Instant createdAt, Instant lastLoginAt, UUID avatarId, boolean passwordChangeRequired) {
     }
 
     public record AuthResponse(String accessToken, long expiresInSeconds, User user) {
