@@ -88,6 +88,15 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：完整 ResellerService、退出与城市推荐
+
+- 用内网分支实现替换线上基础 `ResellerService`，并移植 `ResellerDtos`、`ResellerOperationsService`、`ResellerController`。
+- 管理端代理能力覆盖：代理创建（带初始区域）、密码重置、列表、可分配企业、服务归属、转交代管、代理月目标、区域审核、合同/结算入口、业绩和续费趋势。
+- 移植 `ResellerExitService`、`ResellerExitController`。
+- 移植 `CityResellerRecommendationService`、`CityResellerRecommendationController`。
+- 之前的临时 `ResellerTerritoryController` 已删除，区域接口由完整 `ResellerController` 统一提供。
+- 后端 `mvn -DskipTests package` 已通过。
+
 ### 2026-12-29：收益结算服务
 
 - 移植 `SaasSettlementService` 和 `SettlementChanges`。
