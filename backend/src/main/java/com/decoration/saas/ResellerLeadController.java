@@ -17,17 +17,17 @@ import static com.decoration.saas.ResellerLeadService.*;
 @PreAuthorize("hasAnyRole('PLATFORM_ADMIN','RESELLER_ADMIN')")
 public class ResellerLeadController {
     private final ResellerLeadService leads;
-    private final ResellerService partners;
+    private final SaasRevenueService revenue;
 
-    public ResellerLeadController(ResellerLeadService leads, ResellerService partners) {
+    public ResellerLeadController(ResellerLeadService leads, SaasRevenueService revenue) {
         this.leads = leads;
-        this.partners = partners;
+        this.revenue = revenue;
     }
 
     private Scope scope(Jwt jwt) {
         var user = UUID.fromString(jwt.getSubject());
         boolean admin = jwt.getClaimAsStringList("roles").contains("PLATFORM_ADMIN");
-        return new Scope(user, admin ? null : partners.activeResellerId(user));
+        return new Scope(user, admin ? null : revenue.activeResellerId(user));
     }
 
     @GetMapping
