@@ -88,6 +88,26 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：本地运行冒烟验证
+
+- 使用本地临时 PostgreSQL：从线上 V1–V184 基线开始，顺序执行 V185–V222 全部迁移。
+- 启动本仓库打包后的 backend（关闭 Flyway 自动迁移，避免重复执行），服务成功启动，`/api/v1/health` 返回 UP。
+- 种植测试管理员后验证管理员登录成功。
+- 通过管理端接口成功创建测试代理，并返回初始区域信息。
+- 测试代理登录成功，门户接口返回 200：
+  - `/api/v1/reseller/dashboard`
+  - `/api/v1/reseller/level`
+  - `/api/v1/saas/leads`
+  - `/api/v1/reseller/contracts`
+  - `/api/v1/reseller/revenue/entries`
+  - `/api/v1/reseller/revenue/overview`
+  - `/api/v1/reseller/revenue/withdrawals`
+  - `/api/v1/reseller/revenue/settlement-bill`
+  - `/api/v1/reseller/renewal-trends`
+- 管理员重置代理密码后，代理登录返回 `passwordChangeRequired=true`；
+- `PATCH /api/v1/auth/me/password/initial` 成功返回新会话。
+- 测试容器和临时库已清理。
+
 ### 2026-12-29：企业积分账户查询接口
 
 - 新增 `CompanyCreditAccountController`，提供：
