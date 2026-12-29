@@ -88,6 +88,13 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：管理端套餐与订阅订单页面
+
+- 移植分支版 `AdminSaasPlansPage`、`AdminSubscriptionOrdersPage` 及样式。
+- 管理端可查看和编辑 SaaS 套餐、查看订阅订单详情。
+- 前端 `tsc` 和 `npm run build` 通过。
+- 注：分支中的订阅订单人工审核/收益分配页面交互仍依赖尚未完整移植的订阅审核后端，下一步继续补齐。
+
 ### 2026-12-29：管理端财务异常与代理运营页面
 
 - 移植 `AdminFinanceExceptionsPage`、`AdminSubscriptionRevenue`、`RechargeRevenuePanel`。
