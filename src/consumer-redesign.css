@@ -676,7 +676,52 @@
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: 0;
+  background: none !important;
+  -webkit-text-fill-color: var(--color-text) !important;
 }
+.consumer-app .ais-launch-heading h1 span {
+  background: none !important;
+  background-clip: border-box !important;
+  -webkit-background-clip: border-box !important;
+  color: var(--color-accent) !important;
+  -webkit-text-fill-color: var(--color-accent) !important;
+}
+.consumer-app .ais-launch-heading h1 span::after { display: none !important; }
+.consumer-app .ais-launch-heading > p:last-child { display: none !important; }
+.consumer-app .ais-launch-form { border: 1px solid var(--color-border) !important; border-radius: 4px !important; }
+.consumer-app .ais-launch-form textarea { background: transparent !important; }
+.consumer-app .ais-launch-form .ais-launch-tools { border-top: 0 !important; }
+.consumer-app .ais-home-empty > .ais-launch { min-height: 0 !important; }
+.consumer-app .ais-popular-scene > div { background: var(--color-bg-warm) !important; }
+.consumer-app .ais-popular-scene img { filter: saturate(.72); }
+.consumer-app .projects-hero-copy p { display: none !important; }
+.consumer-app .project-tile { background: var(--color-bg-card) !important; }
+.consumer-app .project-tile-media,
+.consumer-app .project-tile.is-hero .project-tile-media,
+.consumer-app .projects-live-thumb {
+  background: var(--color-bg-warm) !important;
+  color: var(--color-text-muted) !important;
+  border-radius: 2px !important;
+}
+.consumer-app .projects-live-row { background: transparent !important; border-color: var(--color-border) !important; border-radius: 2px !important; }
+.consumer-app .projects-live-dot { background: var(--color-accent) !important; }
+.consumer-app .projects-filters { background: transparent !important; border-radius: 0 !important; gap: 0 !important; padding: 0 !important; border-bottom: 1px solid var(--color-border); }
+.consumer-app .projects-filters button { border-radius: 0 !important; box-shadow: none !important; }
+.consumer-app .projects-search span { display: none !important; }
+.consumer-app .projects-search input { border: 0 !important; border-bottom: 1px solid var(--color-border) !important; border-radius: 0 !important; background: transparent !important; }
+.consumer-app .materials-notice { margin: 12px 0 0 !important; padding: 0 0 12px !important; background: transparent !important; border-bottom: 1px solid var(--color-border); border-radius: 0 !important; }
+.consumer-app .budget-header p,
+.consumer-app .studio-directory > header p { display: none !important; }
+.consumer-app .profile-hero-deco,
+.consumer-app .profile-hero-note { display: none !important; }
+.consumer-app .profile-hero {
+  border: 1px solid var(--color-border) !important;
+  border-radius: 3px !important;
+  background: var(--color-bg-card) !important;
+  color: var(--color-text) !important;
+}
+.consumer-app .profile-hero-plan { color: var(--color-accent); }
+.consumer-app .profile-hero-balance strong { color: var(--color-text); font-family: var(--font-display); font-weight: 500; }
 .consumer-app .ais-launch-form,
 .consumer-app .ais-chatcard,
 .consumer-app .ais-panel,
