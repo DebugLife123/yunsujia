@@ -295,6 +295,100 @@ public class SaasSubscriptionService {
                 rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("paid_at") == null ? null : rs.getTimestamp("paid_at").toInstant()), companyId);
     }
 
+    @Transactional
+    public ResellerRenewals resellerRenewals(UUID userId, UUID companyId) {
+        var reseller = requireAssignedCompany(userId, companyId);
+        var orders = jdbc.query(orderSql() + """
+                 where o.company_id = ? and o.reseller_id = ?
+                 order by o.created_at desc, o.id desc limit 20
+                """, this::mapOrder, companyId, reseller.id());
+        return new ResellerRenewals(currentRenewalPlan(companyId), pendingManualApplication(companyId), orders);
+    }
+
+    @Transactional
+    public SubscriptionOrder createResellerRenewal(UUID userId, UUID companyId, ResellerRenewalRequest request,
+                                                   UUID requestId) {
+        var reseller = requireAssignedCompany(userId, companyId);
+        var planCode = request.planCode().strip().toUpperCase(Locale.ROOT);
+        var confirmation = request.companyConfirmation().strip();
+        if (confirmation.isBlank() || confirmation.indexOf('\0') >= 0) {
+            throw new BusinessApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "请输入有效的企业确认说明");
+        }
+        var key = "reseller-renewal:" + reseller.id() + ":" + requestId;
+        var existing = findOrder(companyId, key);
+        if (existing != null) {
+            var sameConfirmation = jdbc.queryForObject("""
+                    select exists(select 1 from saas_orders where id = ? and reseller_id = ? and company_confirmation = ?)
+                    """, Boolean.class, existing.id(), reseller.id(), confirmation);
+            if (!existing.planCode().equals(planCode) || !Boolean.TRUE.equals(sameConfirmation)) {
+                throw new BusinessApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "该申请已提交，请刷新后查看");
+            }
+            return existing;
+        }
+        if (Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from saas_orders where company_id = ? and status = 'PENDING')", Boolean.class, companyId))) {
+            throw new BusinessApiException(HttpStatus.CONFLICT, "PENDING_SUBSCRIPTION_APPLICATION", "已有待处理的订阅订单，请先查看该订单");
+        }
+        var current = currentRenewalPlan(companyId);
+        if (current == null || !current.eligible() || !current.code().equals(planCode)) {
+            throw new BusinessApiException(HttpStatus.CONFLICT, "RENEWAL_PLAN_CHANGED", "当前套餐已变化或不可续费，请刷新核对后再处理");
+        }
+        var plan = jdbc.query("select id, name, monthly_price_cents from saas_plans where code = ? and active = true",
+                (rs, row) -> new OrderPlan(rs.getObject("id", UUID.class), planCode,
+                        rs.getString("name"), rs.getLong("monthly_price_cents")), planCode);
+        if (plan.isEmpty() || "TRIAL".equals(planCode)) {
+            throw new BusinessApiException(HttpStatus.BAD_REQUEST, "PLAN_NOT_AVAILABLE", "所选套餐暂不可申请");
+        }
+        var id = UUID.randomUUID();
+        var now = Timestamp.from(Instant.now());
+        var orderNo = "SO" + java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+                .withZone(java.time.ZoneOffset.UTC).format(now.toInstant()) + id.toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
+        jdbc.update("""
+                insert into saas_orders(id, order_no, company_id, plan_id, idempotency_key, amount_cents,
+                                        status, payment_channel, created_at, updated_at,
+                                        reseller_id, reseller_code, reseller_name, company_confirmation)
+                values (?, ?, ?, ?, ?, 0, 'PENDING', 'MANUAL', ?, ?, ?, ?, ?, ?)
+                """, id, orderNo, companyId, plan.getFirst().id(), key, now, now,
+                reseller.id(), reseller.code(), reseller.name(), confirmation);
+        return findOrder(id).orElseThrow();
+    }
+
+    private AssignedReseller requireAssignedCompany(UUID userId, UUID companyId) {
+        var rows = jdbc.query("""
+                select p.id, p.code, p.name
+                from reseller_partners p
+                join company_reseller_links l on l.reseller_id = p.id
+                where p.owner_user_id = ? and p.status = 'ACTIVE' and l.company_id = ?
+                """, (rs, row) -> new AssignedReseller(rs.getObject("id", UUID.class), rs.getString("code"),
+                rs.getString("name")), userId, companyId);
+        if (rows.isEmpty()) {
+            throw new BusinessApiException(HttpStatus.FORBIDDEN, "RESELLER_NOT_ASSIGNED", "当前代理账号未负责该企业");
+        }
+        return rows.getFirst();
+    }
+
+    private RenewalPlan currentRenewalPlan(UUID companyId) {
+        return jdbc.query("""
+                select p.code, p.name, s.expires_at, p.active and p.code <> 'TRIAL' as eligible
+                from company_subscriptions s join saas_plans p on p.id = s.plan_id
+                where s.company_id = ?
+                """, (rs, row) -> new RenewalPlan(rs.getString("code"), rs.getString("name"),
+                rs.getTimestamp("expires_at").toInstant(), rs.getBoolean("eligible")), companyId)
+                .stream().findFirst().orElse(null);
+    }
+
+    private PendingSubscriptionRequest pendingManualApplication(UUID companyId) {
+        return jdbc.query("""
+                select o.order_no, p.name, o.created_at
+                from saas_orders o join saas_plans p on p.id = o.plan_id
+                where o.company_id = ? and o.payment_channel = 'MANUAL' and o.status = 'PENDING'
+                order by o.created_at desc, o.id desc limit 1
+                """, (rs, row) -> new PendingSubscriptionRequest(rs.getString("order_no"), rs.getString("name"),
+                rs.getTimestamp("created_at").toInstant()), companyId).stream().findFirst().orElse(null);
+    }
+
+    private record AssignedReseller(UUID id, String code, String name) { }
+
     private Plan mapPlan(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new Plan(rs.getString("code"), rs.getString("name"), rs.getInt("trial_days"),
                 rs.getInt("generation_quota"), rs.getLong("storage_limit_bytes"), rs.getInt("material_limit"),

@@ -88,6 +88,17 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：完整代理门户接口与续费代办
+
+- 移植完整 `ResellerPortalController`，提供代理工作台、企业、跟进、续费、合同、退出、城市推荐、收益、结算、提现、通知等代理端接口。
+- 给 `SaasSubscriptionService` 增加代理续费方法：
+  - `resellerRenewals(userId, companyId)`
+  - `createResellerRenewal(userId, companyId, request, requestId)`
+- 增加续费相关 DTO：`RenewalPlan`、`PendingSubscriptionRequest`、`ResellerRenewals`、`ResellerRenewalRequest`。
+- `SaasDtos.OrderStatus` 增加 `ACTIVATED`、`REJECTED` 以兼容分支订单状态。
+- 代理续费申请使用 `MANUAL` 支付渠道，写入代确认说明和代理归属，重复提交按幂等键校验。
+- 后端 `mvn -DskipTests package` 已通过。
+
 ### 2026-12-29：代理首次登录改密
 
 - `AuthDtos.User` 增加 `passwordChangeRequired`，登录和当前用户查询返回该字段。

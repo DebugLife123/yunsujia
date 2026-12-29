@@ -48,7 +48,17 @@ public final class SaasDtos {
 
     public record CreateOrderRequest(@NotBlank @Size(max = 32) String planCode) { }
 
-    public enum OrderStatus { PENDING, PAID, CANCELLED }
+    public record ResellerRenewalRequest(@NotBlank @Size(max = 32) String planCode,
+                                         @NotBlank @Size(max = 500) String companyConfirmation) { }
+
+    public record RenewalPlan(String code, String name, Instant expiresAt, boolean eligible) { }
+
+    public record PendingSubscriptionRequest(String orderNo, String planName, Instant createdAt) { }
+
+    public record ResellerRenewals(RenewalPlan currentPlan, PendingSubscriptionRequest pending,
+                                   List<SubscriptionOrder> orders) { }
+
+    public enum OrderStatus { PENDING, PAID, CANCELLED, ACTIVATED, REJECTED }
 
     public record SubscriptionOrder(UUID id, String orderNo, String planCode, String planName,
                                     long amountCents, OrderStatus status, String paymentChannel,
