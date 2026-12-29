@@ -1,0 +1,132 @@
+/* Consumer cleanup: keep the existing layout, palette and imagery;
+   remove deck-style labels and explanatory copy, and tighten radii. */
+.app.consumer-app {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+}
+
+/* Title eyebrow / kicker / overline labels */
+.consumer-app [class*="eyebrow" i],
+.consumer-app [class*="kicker" i],
+.consumer-app [class*="overline" i],
+.consumer-app .ld-index,
+.consumer-app .ld-demo-caption span,
+.consumer-app .ld-scene-copy span,
+.consumer-app .ld-resource-copy > span,
+.consumer-app .subscription-plan-tier,
+.consumer-app .credits-heading span,
+.consumer-app .credits-recharge-heading span,
+.consumer-app .credits-ledger header span,
+.consumer-app .subscription-badge,
+.consumer-app .nav-hot,
+.consumer-app .dropdown-heading {
+  display: none !important;
+}
+
+/* Extra explanatory copy */
+.consumer-app .ld-hero-description,
+.consumer-app .ld-demo-top,
+.consumer-app .ld-demo-caption,
+.consumer-app .ld-demo-bottom,
+.consumer-app .ld-heading > p:last-child,
+.consumer-app .ld-compare-note,
+.consumer-app .ld-scene-copy p,
+.consumer-app .ld-resource-copy p,
+.consumer-app .ld-footer-brand p,
+.consumer-app .subscription-hero-copy p,
+.consumer-app .subscription-section-heading > p,
+.consumer-app .subscription-plan-tagline,
+.consumer-app .subscription-footnote,
+.consumer-app .materials-header p,
+.consumer-app .credits-heading p,
+.consumer-app .credits-summary p,
+.consumer-app .credits-recharge-footer p,
+.consumer-app .projects-hero-copy p,
+.consumer-app .budget-header p,
+.consumer-app .studio-directory > header p,
+.consumer-app .profile-hero-note,
+.consumer-app .payment-result-heading p,
+.consumer-app .payment-result-help,
+.consumer-app .ais-launch-heading > p:first-child,
+.consumer-app .ais-launch-heading > p:last-child {
+  display: none !important;
+}
+
+/* Keep labels for real status / data only; tone down repeated metadata. */
+.consumer-app .material-item-top strong,
+.consumer-app .projects-search span,
+.consumer-app .dropdown-link small {
+  display: none !important;
+}
+
+/* Radius: keep the original structure, just make cards and controls less pill-like. */
+.consumer-app button:not(.mobile-nav-toggle):not(.account-trigger):not(.material-image-trigger):not(.material-detail-image-trigger):not(.material-gallery-arrow):not(.material-detail-close):not(.dialog-close):not(.project-drawer-close),
+.consumer-app input,
+.consumer-app textarea,
+.consumer-app select {
+  border-radius: 4px !important;
+}
+.consumer-app .ld-button,
+.consumer-app .subscription-action,
+.consumer-app .subscription-pack-footer button,
+.consumer-app .material-item-foot button,
+.consumer-app .material-detail-actions button,
+.consumer-app .projects-primary-button,
+.consumer-app .credits-recharge-footer button,
+.consumer-app .credits-dialog-primary,
+.consumer-app .payment-result-actions a,
+.consumer-app .payment-result-actions button,
+.consumer-app .ais-launch-generate,
+.consumer-app .ais-launch-send {
+  border-radius: 4px !important;
+}
+.consumer-app .ld-tabs button,
+.consumer-app .subscription-cycle,
+.consumer-app .subscription-cycle button,
+.consumer-app .materials-filters button,
+.consumer-app .projects-filters,
+.consumer-app .projects-filters button {
+  border-radius: 4px !important;
+}
+.consumer-app .subscription-hero,
+.consumer-app .subscription-balance,
+.consumer-app .subscription-plan,
+.consumer-app .subscription-pack,
+.consumer-app .credits-summary,
+.consumer-app .credits-recharge,
+.consumer-app .credits-orders,
+.consumer-app .credits-ledger,
+.consumer-app .credits-dialog,
+.consumer-app .material-item,
+.consumer-app .material-detail-dialog,
+.consumer-app .project-tile,
+.consumer-app .projects-live,
+.consumer-app .projects-live-row,
+.consumer-app .projects-live-thumb,
+.consumer-app .payment-result-card,
+.consumer-app .ais-launch-form,
+.consumer-app .ais-chatcard,
+.consumer-app .ais-panel,
+.consumer-app .ais-generated-result,
+.consumer-app .ld-compare-panel,
+.consumer-app .ld-field-gallery > img,
+.consumer-app .ld-field-thumbs img,
+.consumer-app .ld-scene-card,
+.consumer-app .ld-resource-card,
+.consumer-app .ld-hero-demo {
+  border-radius: 6px !important;
+}
+
+/* Keep circular elements circular. */
+.consumer-app .subscription-balance-icon,
+.consumer-app .account-trigger,
+.consumer-app .account-trigger img,
+.consumer-app .material-detail-close,
+.consumer-app .material-gallery-arrow,
+.consumer-app .dialog-close,
+.consumer-app .project-drawer-close,
+.consumer-app .ld-scene-arrow {
+  border-radius: 50% !important;
+}
