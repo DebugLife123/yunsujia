@@ -88,6 +88,22 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：管理端财务与结算接口
+
+- 移植 `SaasSettlementReceiptService`，支持结算凭证上传、下载和代理端凭据读取。
+- 移植财务与结算控制器：
+  - `AdminSaasSettlementController`
+  - `AdminWithdrawalController`
+  - `AdminSaasRevenuePolicyController`
+  - `AdminSaasFinanceOverviewController`
+  - `AdminRechargeRevenueController`
+  - `AdminSaasSettlementReconciliationController`
+  - `AdminFinanceExceptionsController`
+  - `AdminSaasFinanceChecksController`
+  - `SaasFinanceChecks`
+- 接口覆盖结算工作区、账单生成/审核、付款登记、收款凭证、提现审核、收益政策、财务总览、充值异常、对账和结算批次检查。
+- 后端 `mvn -DskipTests package` 已通过。
+
 ### 2026-12-29：完整 ResellerService、退出与城市推荐
 
 - 用内网分支实现替换线上基础 `ResellerService`，并移植 `ResellerDtos`、`ResellerOperationsService`、`ResellerController`。
