@@ -88,6 +88,14 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：企业积分基础服务
+
+- 移植 `CreditAmount`、`GatewayCreditAuthentication`、`CompanyCreditService`。
+- `CompanyCreditService` 对接 V201 企业积分账户和流水表，提供企业积分账户、充值记录、消费/退款等查询。
+- `CompanyCreditController` 依赖的完整充值下单接口（`CreditRechargeService.createCompany`、`PaymentChannel.SANDBOX`、`Buyer`）尚未与线上积分支付服务完成适配，暂未启用控制器。
+- `StandardGenerationCreditRecovery` 依赖的旧版个人积分预留查询接口尚未适配，暂不移植。
+- 后端 `mvn -DskipTests package` 通过。
+
 ### 2026-12-29：订阅订单人工审核与收益接口
 
 - 移植完整 `AdminSubscriptionOrderController`。
