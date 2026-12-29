@@ -88,6 +88,20 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：企业积分充值运行验证
+
+- 删除重复映射的临时 `CompanyCreditAccountController`，统一由完整 `CompanyCreditController` 提供接口。
+- 在本地临时库启动 backend 后验证：
+  - 企业管理员登录成功
+  - `GET /api/v1/business/credits` 返回账户数据
+  - `POST /api/v1/business/credits/orders` 成功创建企业充值订单
+  - 企业充值订单返回 `companyId`、`companyName`
+  - `GET /api/v1/business/credits/orders/{id}` 返回订单详情
+  - `POST /api/v1/business/credits/orders/{id}/cancel` 成功取消订单
+  - 企业积分账户查询能看到取消后的订单
+- 同时记录了一次运行时发现并修复的重复 Controller 映射问题。
+- 测试容器和临时数据库已清理。
+
 ### 2026-12-29：企业积分充值与支付适配
 
 - 扩展线上 `CreditRechargeService`：
