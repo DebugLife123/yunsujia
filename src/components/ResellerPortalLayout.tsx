@@ -77,9 +77,9 @@ export default function ResellerPortalLayout() {
   return (
     <div className="reseller-portal">
       <aside className="reseller-portal-sidebar">
-        <Link className="reseller-portal-brand" to="/reseller" aria-label="简艺装代理商工作台首页">
+        <Link className="reseller-portal-brand" to="/reseller" aria-label="云速佳代理商工作台首页">
           <span className="reseller-portal-mark" aria-hidden="true"><i /><i /><i /></span>
-          <span><strong>简艺装</strong><small>SAAS 代理商</small></span>
+          <span><strong>云速佳</strong><small>SAAS 代理商</small></span>
         </Link>
 
         <div className="reseller-portal-caption">业务管理</div>

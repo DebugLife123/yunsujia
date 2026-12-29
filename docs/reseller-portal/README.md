@@ -88,6 +88,38 @@ main 分支，迁移编号至 V184
 - 代理合同接口同时覆盖管理端和代理端，包含合同草稿、编辑、提交、退回、签署、作废、终止及附件上传下载。
 - 后端 `mvn -DskipTests package` 已通过。
 
+### 2026-12-29：浏览器端到端冒烟
+
+- 使用本地临时库 + 测试 backend + Vite preview 启动完整前后端。
+- 代理登录后验证：
+  - `/reseller`
+  - `/reseller/contracts`
+  - `/reseller/revenue`
+  - `/reseller/exit`
+  - `/reseller/city-management`
+  - `/reseller/city-recommendations`
+  - `/reseller/leads`
+  - `/reseller/notifications`
+  - `/reseller/profile`
+- 管理端验证：
+  - `/admin/resellers`
+  - `/admin/resellers/leads`
+  - `/admin/resellers/contracts`
+  - `/admin/saas-settlements`
+  - `/admin/saas-finance`
+  - `/admin/saas-revenue-policy`
+  - `/admin/saas-finance-checks`
+  - `/admin/saas-finance-exceptions`
+  - `/admin/resellers/operations`
+  - `/admin/resellers/territory-reviews`
+  - `/admin/saas-city-recommendations`
+  - `/admin/resellers/exits`
+  - `/admin/resellers/city-proposals`
+- 浏览器页面均可打开，控制台未发现页面错误。
+- 验证发现原 `/reseller/profile` 误用消费者个人中心接口，新增专用 `ResellerProfilePage`，改为只调用代理账号密码接口。
+- 代理门户品牌由“简艺装”统一改为“云速佳”。
+- 测试容器、临时数据库和预览服务已清理。
+
 ### 2026-12-29：企业积分充值运行验证
 
 - 删除重复映射的临时 `CompanyCreditAccountController`，统一由完整 `CompanyCreditController` 提供接口。

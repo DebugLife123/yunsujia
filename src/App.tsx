@@ -54,6 +54,7 @@ import AdminResellersPage from './pages/AdminResellersPage';
 import SalesLeadsPage from './pages/SalesLeadsPage';
 import ResellerContractsPage from './pages/ResellerContractsPage';
 import ResellerPortalLayout from './components/ResellerPortalLayout';
+import ResellerProfilePage from './pages/ResellerProfilePage';
 import ResellerRevenuePage from './pages/ResellerRevenuePage';
 import ResellerExitPage from './pages/ResellerExitPage';
 import CityManagementPage from './pages/CityManagementPage';
@@ -133,7 +134,7 @@ function App() {
               <Route path="city-recommendations" element={<ResellerCityRecommendationsPage />} />
               <Route path="leads" element={<SalesLeadsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
-              <Route path="profile" element={<ProfilePage />} />
+              <Route path="profile" element={<ResellerProfilePage />} />
             </Route>
             <Route path="*" element={<Navigate to={isAuthenticated && role === 'reseller' ? '/reseller' : '/reseller/login'} replace />} />
           </Routes>
@@ -177,7 +178,7 @@ function App() {
             <Route path="city-recommendations" element={<ResellerCityRecommendationsPage />} />
             <Route path="leads" element={<SalesLeadsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="profile" element={<ProfilePage />} />
+            <Route path="profile" element={<ResellerProfilePage />} />
           </Route>
           <Route path="/admin/resellers/exits" element={<AdminRoute><ResellerExitPage admin /></AdminRoute>} />
           <Route path="/admin/resellers/city-proposals" element={<AdminRoute><CityManagementPage admin /></AdminRoute>} />
