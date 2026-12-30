@@ -79,20 +79,43 @@ async function listen(t, handler) {
 async function strictTestApi(t) {
   const root = await mkdtemp(join(tmpdir(), 'designer-plan-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const wallet = await listen(t, (req, res) => {
+  const walletOps = [];
+  const account = { balance: 100 };
+  const wallet = await listen(t, async (req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ data: req.url === '/api/v1/auth/me' ? { id: 'designer', displayName: '设计师', role: 'PERSONAL_USER' } : { id: 'test-hold' } }));
+    if (req.url === '/api/v1/auth/me') {
+      res.end(JSON.stringify({ data: { id: 'designer', displayName: '设计师', role: 'PERSONAL_USER' } }));
+      return;
+    }
+    if (req.url === '/internal/wallet/designer') {
+      res.end(JSON.stringify({ data: { summary: { balance: account.balance } } }));
+      return;
+    }
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const payload = JSON.parse(body);
+    if (req.url.endsWith('/reserve')) {
+      if (account.balance < payload.units / 100) {
+        res.writeHead(402).end(JSON.stringify({ code: 'INSUFFICIENT_CREDITS' }));
+        return;
+      }
+      account.balance -= payload.units / 100;
+    } else if (req.url.endsWith('/settle') && payload.consumed === 0) account.balance++;
+    walletOps.push({ path: req.url, body: payload });
+    res.end(JSON.stringify({ data: { id: `test-hold-${walletOps.length}` } }));
   });
   const shot = { cadBox: [0.1, 0.2, 0.8, 0.7], birdBox: [0.05, 0.2, 0.75, 0.7], passages: [], station: '客厅垭口', toward: '茶台', visible: '窗' };
   const png = async (color) => 'data:image/png;base64,' + (await sharp({ create: { width: 80, height: 64, channels: 3, background: color } }).png().toBuffer()).toString('base64');
-  return { root, wallet, shot, png };
+  const charges = () => walletOps.filter(op => op.path.endsWith('/settle')).map(op => op.body.consumed);
+  return { root, wallet, walletOps, charges, account, shot, png };
 }
 async function createStrictPlan(t, fixture, vision, render) {
   const base = await listen(t, designerPlanApi(
-    { BACKEND_URL: fixture.wallet, CREDIT_GATEWAY_SECRET: 'x'.repeat(32), DESIGNER_PLAN_DIR: fixture.root },
+    { BACKEND_URL: fixture.wallet, CREDIT_GATEWAY_SECRET: 'x'.repeat(32), DESIGNER_PLAN_DIR: fixture.root, DESIGNER_REVIEW_ENABLED: fixture.reviewEnabled },
     vision,
     render,
     async (image) => sheetFrom(await vision(readPrompt, [image])),
+    undefined, fixture.editPreview,
   ));
   const post = (path, data) => fetch(base + path, { method: 'POST', headers: { authorization: 'Bearer test' }, body: JSON.stringify(data) });
   const source = await fixture.png('white');
@@ -110,6 +133,7 @@ async function createStrictPlan(t, fixture, vision, render) {
     assert.fail('Did not reach expected state');
   };
   const confirm = await wait((value) => value.phase === 'confirm');
+  assert.deepEqual(fixture.walletOps, [], 'recognition is free');
   assert.equal((await post(`/${id}/confirm`, { revision: confirm.revision, answers: {}, roomNames: {} })).status, 202);
   return { base, id, post, state, wait, source };
 }
@@ -145,6 +169,9 @@ test('strict review auto-continues after failed bird review and keeps final cand
   assert.equal(done.approved, bird.image);
   assert.equal(renders.length, 4, 'bird three attempts plus one room');
   assert.equal(reviews, 4, 'every bird attempt and the room are reviewed');
+  const reserves = fixture.walletOps.filter(op => op.path === '/internal/wallet/reserve');
+  assert.equal(reserves.length, 2, 'only the delivered bird and room are charged, not failed attempts');
+  assert.deepEqual(reserves.map(op => op.body.units), [100, 100]);
 });
 
 test('strict review recomposes a wrong camera room with the full prompt and skips final room review', async (t) => {
@@ -181,6 +208,9 @@ test('strict review recomposes a wrong camera room with the full prompt and skip
   assert.equal(renders[2].images.length, 2, 'recompose uses the room reference crops');
   assert.deepEqual(renders[2].images, renders[1].images);
   assert.equal(reviews, 2, 'bird once and initial room once');
+  const reserves = fixture.walletOps.filter(op => op.path === '/internal/wallet/reserve');
+  assert.equal(reserves.length, 2, 'automatic recompose does not create a second charge');
+  assert.deepEqual(reserves.map(op => op.body.units), [100, 100]);
 });
 test('shot cannot silently use a whole sheet, crop another room or omit its camera', () => {
   const room = { x: 0.4, y: 0.6 },
@@ -396,4 +426,142 @@ test('local repair is readable while the next room is rendering, without another
   assert.equal(done.candidates.find(c => c.subject === '书房').status, 'pass');
   assert.equal(roomReviews, 2);
   assert.equal(renders, 4);
+});
+
+function billingVision(fixture, labels) {
+  return async (prompt, images) => {
+    if (prompt.includes('取景工单')) return JSON.stringify(fixture.shot);
+    if (images.length === 1) return JSON.stringify({
+      rooms: labels.map(label => ({ label, fact: '入口', x: 0.5, y: 0.5 })), questions: [],
+    });
+    if (images.length === 2) return JSON.stringify({ ...review, apertures: [aperture('open', 'open')] });
+    return JSON.stringify({ ...review, frame: { kind: 'eye_level', observed: '平视' } });
+  };
+}
+
+test('nine rooms plus bird cost ten credits; excluded circulation and repeat reads are free', async t => {
+  const f = await strictTestApi(t);
+  const labels = ['客厅', '餐厅', '厨房', '主卧', '次卧', '长辈房', '书房', '主卫', '阳台', '走廊', '玄关'];
+  f.account.balance = 10;
+  const { wait, state } = await createStrictPlan(t, f, billingVision(f, labels), () => f.png('green'));
+  const done = await wait(p => p.phase === 'done');
+  assert.equal(done.candidates.length, 10);
+  assert.equal(done.candidates[0].subject, '全屋鸟瞰');
+  assert.ok(!('deliveryBilling' in done));
+  await state();
+  assert.deepEqual(f.charges(), Array(10).fill(100));
+  assert.equal(f.account.balance, 0);
+});
+
+for (const reviewEnabled of ['true', 'false']) {
+  test(`insufficient credit hides unpaid room; resume publishes without rerender or double charge (review=${reviewEnabled})`, async t => {
+    const f = await strictTestApi(t);
+    f.reviewEnabled = reviewEnabled;
+    f.account.balance = 2;
+    let renders = 0;
+    const { id, base, wait, post } = await createStrictPlan(t, f, billingVision(f, ['客厅', '次卧']), () => {
+      renders++;
+      return f.png('green');
+    });
+    const paused = await wait(p => p.phase === 'blocked');
+    assert.match(paused.message, /积分不足/);
+    assert.deepEqual(paused.candidates.map(c => c.subject), ['全屋鸟瞰', '客厅']);
+    const path = join(f.root, createHash('sha256').update('designer').digest('hex'), id, 'project.json');
+    const saved = JSON.parse(await readFile(path, 'utf8'));
+    const last = saved.candidates.at(-1);
+    assert.equal(last.subject, '次卧');
+    const headers = { authorization: 'Bearer test' };
+    assert.equal((await fetch(`${base}/${id}/image/${last.image}`, { headers })).status, 404);
+    assert.deepEqual(f.charges(), [100, 100]);
+    f.account.balance = 1;
+    assert.equal((await post(`/${id}/retry`, { revision: paused.revision })).status, 202);
+    const done = await wait(p => p.phase === 'done');
+    assert.equal(done.candidates.at(-1).image, last.image);
+    assert.equal(renders, 3);
+    assert.deepEqual(f.charges(), [100, 100, 100]);
+  });
+}
+
+test('bird review timeout, failed room and invalid image do not charge until delivered', async t => {
+  const f = await strictTestApi(t);
+  const vision = billingVision(f, ['客厅']);
+  let timeout = true, renders = 0;
+  const { id, wait, post } = await createStrictPlan(t, f, (prompt, images) => {
+    if (timeout && images.length === 2) { timeout = false; throw Error('timeout'); }
+    return vision(prompt, images);
+  }, () => {
+    renders++;
+    if (renders === 2) throw Error('timeout');
+    if (renders === 3) return 'data:image/png;base64,ZmFrZQ==';
+    return f.png('green');
+  });
+  for (const n of [0, 1, 1]) {
+    const paused = await wait(p => p.phase === 'blocked');
+    assert.equal(paused.candidates.length, n);
+    assert.deepEqual(f.charges(), Array(n).fill(100));
+    assert.equal((await post(`/${id}/retry`, { revision: paused.revision })).status, 202);
+  }
+  await wait(p => p.phase === 'done');
+  assert.deepEqual(f.charges(), [100, 100]);
+  assert.equal(renders, 4);
+});
+
+test('workbench manual edit costs one per successful preview, not adoption; failures refunded', async t => {
+  const f = await strictTestApi(t);
+  const source = await f.png('green'), edited = await f.png('blue');
+  const wrongRatio = 'data:image/png;base64,' + (await sharp(Buffer.from(edited.split(',')[1], 'base64')).resize(50, 50).png().toBuffer()).toString('base64');
+  f.editPreview = async input => {
+    assert.equal(input.image, source);
+    assert.equal(input.roomName, '客厅');
+    if (input.instruction === '失败') throw Error('timeout');
+    return { imageUrl: input.instruction === '画幅' ? wrongRatio : edited, model: 'test' };
+  };
+  const { id, wait, post } = await createStrictPlan(t, f, billingVision(f, ['客厅']), () => source);
+  const done = await wait(p => p.phase === 'done');
+  const payload = { revision: done.revision, image: done.candidates[1].image, mask: source, instruction: '重绘' };
+  const preview = extra => post(`/${id}/edit-preview`, { ...payload, ...extra });
+  assert.equal((await preview({ image: 'source' })).status, 409);
+  assert.equal((await preview({ instruction: '失败' })).ok, false);
+  assert.equal((await preview({ instruction: '画幅' })).ok, false);
+  assert.equal((await preview()).status, 200);
+  const result = await (await preview()).json();
+  assert.equal(result.imageUrl, edited);
+  assert.equal((await post(`/${id}/adopt-edit`, { ...payload, replacement: result.imageUrl })).status, 202);
+  assert.equal((await preview()).status, 409);
+  assert.deepEqual(f.charges(), [100, 100, 0, 0, 100, 100]);
+  assert.equal(f.account.balance, 96);
+});
+
+test('legacy checkpoint retains previously charged rooms and bills only a new output', async t => {
+  const f = await strictTestApi(t);
+  let renders = 0;
+  const { id, wait, post } = await createStrictPlan(t, f, billingVision(f, ['客厅', '次卧']), () => {
+    if (++renders === 3) throw Error('timeout');
+    return f.png('green');
+  });
+  const paused = await wait(p => p.phase === 'blocked');
+  const path = join(f.root, createHash('sha256').update('designer').digest('hex'), id, 'project.json');
+  const old = JSON.parse(await readFile(path, 'utf8'));
+  delete old.deliveryBilling;
+  await writeFile(path, JSON.stringify(old));
+  assert.equal((await post(`/${id}/retry`, { revision: paused.revision })).status, 202);
+  const done = await wait(p => p.phase === 'done');
+  assert.deepEqual(done.candidates.map(c => c.subject), ['全屋鸟瞰', '客厅', '次卧']);
+  assert.deepEqual(f.charges(), [100, 100, 100]);
+});
+
+test('automatic repair failure bills only the delivered original', async t => {
+  const f = await strictTestApi(t);
+  const vision = billingVision(f, ['客厅']);
+  let renders = 0;
+  const { wait } = await createStrictPlan(t, f, (prompt, images) => images.length === 3
+    ? JSON.stringify({ ...review, frame: { kind: 'overhead', observed: '俯视' } })
+    : vision(prompt, images), () => {
+    if (++renders === 3) throw Error('timeout');
+    return f.png('green');
+  });
+  const done = await wait(p => p.phase === 'done');
+  assert.equal(renders, 3);
+  assert.equal(done.candidates[1].attempt, 1);
+  assert.deepEqual(f.charges(), [100, 100]);
 });

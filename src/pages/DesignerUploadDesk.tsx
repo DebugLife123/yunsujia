@@ -228,6 +228,7 @@ export default function DesignerUploadDesk(
                   </li>
                 ))}
               </ol>
+              <small>效果图（含鸟瞰）按交付计费，每张 1 积分。识图和自动返修免费，手动修改预览每次 1 积分。</small>
               <div className="aside-action">
                 <button className="btn primary" disabled={!p.file || p.busy} onClick={p.start}>
                   {p.busy ? '正在提交…' : '开始识读图纸'}

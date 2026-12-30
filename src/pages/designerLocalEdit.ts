@@ -1,4 +1,4 @@
-import { editRoomImage, toSupportedImageDataUrl } from '../services/aiClient';
+import { request } from '../services/designerPlans';
 
 function decode(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -13,16 +13,18 @@ export async function generateLocalEdit(
   base: string,
   mask: string | undefined,
   instruction: string,
-  roomName: string,
-  style: string,
+  project: { id: string; revision: string },
+  image: string,
   lassoOnly = false,
 ) {
   if (!mask) throw new Error('请先圈选或涂抹需要修改的区域。');
-  const result = await editRoomImage({ image: base, mask, instruction, roomName, style });
+  const result: { imageUrl: string; model: string } = await request(`/${project.id}/edit-preview`, {
+    revision: project.revision, image, mask, instruction,
+  });
   const [original, selection, edited] = await Promise.all([
     decode(base),
     decode(mask),
-    toSupportedImageDataUrl(result.imageUrl).then(decode),
+    decode(result.imageUrl),
   ]);
   const canvas = document.createElement('canvas');
   canvas.width = original.naturalWidth;

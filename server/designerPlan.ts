@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import sharp from 'sharp';
 import type { DesignerProject, PlanSheet, Mark, Candidate, CandidateReview, ReviewIssue, ReviewView, ReviewCheck, ReviewFrame, ReviewFrameKind, ReviewAperture } from '../src/types/designerPlan.ts';
-import { databaseCredits, CREDIT_COSTS } from './databaseCredits.ts';
+import { databaseCredits } from './databaseCredits.ts';
 import { designerRoomNames } from '../src/features/designerPlan/spaces.ts';
 
 type Vision = (prompt: string, images: string[]) => Promise<string>;
@@ -21,6 +21,11 @@ type RecordState = DesignerProject & {
   styleNote: string;
   owner: string;
   outputEdits?: OutputEdit[];
+  deliveryBilling?: {
+    deliveredSubjects: string[];
+    reservationKey?: string;
+    settling?: { owner: string; id: string };
+  };
 };
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const uid = /^[0-9a-f-]{36}$/;
@@ -451,7 +456,10 @@ export function designerPlanApi(
   renderModel: Render,
   readModel: (image: string) => Promise<PlanSheet>,
   reviewModel?: Review,
+  editPreview?: (input: { image: string; mask: string; instruction: string; roomName: string; style: string }) =>
+    Promise<{ imageUrl: string; model: string }>,
 ) {
+  const price = 1;
   const readSheet = withTimeoutLabel(readModel),
     vision = withTimeoutLabel(visionModel),
     render = withTimeoutLabel(renderModel),
@@ -483,17 +491,20 @@ export function designerPlanApi(
       }
     }
   }
-  async function billed<T>(user: User, cost: number, label: string, fn: () => Promise<T>) {
-    const hold = await wallet.holdCredits(user, cost, label);
-    if (!hold.ok) throw err('积分不足，任务已暂停。', 402);
-    try {
-      const result = await fn();
-      await wallet.settleHold(hold.holdId, cost);
-      return result;
-    } catch (e) {
-      await wallet.refundHold(hold.holdId);
-      throw e;
-    }
+  async function decodedImage(value: string) {
+    if (!pic.test(value)) throw err('服务未返回内嵌图片，未采用外部图片地址。');
+    const data = Buffer.from(value.split(',')[1], 'base64');
+    const img = sharp(data);
+    const meta = await img.metadata();
+    if (!['png', 'jpeg', 'webp'].includes(meta.format)) throw err('图片格式不支持。');
+    // Decode pixels too: a truncated response may still have a valid header.
+    await img.resize(1, 1).toBuffer();
+    return meta;
+  }
+  async function renderCandidate(prompt: string, refs: string[]) {
+    const result = await render(prompt, refs);
+    await decodedImage(result);
+    return result;
   }
   function task(p: RecordState, fn: () => Promise<void>) {
     void (async () => {
@@ -594,17 +605,7 @@ export function designerPlanApi(
     const prompt = advanced && room ? `${basePrompt}\n${eyeLevelRequirement(subject)}` : basePrompt;
     p.message = `${subject} · 生成中`;
     await save(p);
-    const cost = room ? CREDIT_COSTS.roomImage : CREDIT_COSTS.coverImage;
-    const initial = await billed(
-      u,
-      cost,
-      `设计方案工作台 · ${subject}`,
-      async () => {
-        const result = await render(prompt, renderRefs);
-        if (!pic.test(result)) throw err('服务未返回内嵌图片，未采用外部图片地址。');
-        return result;
-      },
-    );
+    const initial = await renderCandidate(prompt, renderRefs);
     let reviewResult: Pick<CandidateReview, 'status' | 'severity' | 'confidence' | 'issues' | 'view'> | null = null;
     let reviewInfo: CandidateReview | undefined;
     if (advanced) {
@@ -642,18 +643,9 @@ export function designerPlanApi(
       p.message = `${subject} · ${viewWrong ? '视角问题重新构图中' : '严重问题自动返修中'}`;
       await save(p);
       try {
-        finalImage = await billed(
-          u,
-          cost,
-          `设计方案工作台 · ${subject} · 复核返修`,
-          async () => {
-            // A wrong view must not be used as the edit base, otherwise the model tends to keep the top-down angle.
-            const repairRefs = viewWrong ? renderRefs : [initial, ...renderRefs];
-            const result = await render(repairPrompt(subject, room, repairFixes, viewWrong), repairRefs);
-            if (!pic.test(result)) throw err('服务未返回内嵌图片，未采用外部图片地址。');
-            return result;
-          },
-        );
+        // A wrong view must not be used as the edit base.
+        const repairRefs = viewWrong ? renderRefs : [initial, ...renderRefs];
+        finalImage = await renderCandidate(repairPrompt(subject, room, repairFixes, viewWrong), repairRefs);
         repaired = true;
       } catch (error) {
         repairError = error instanceof Error ? error.message : '返修未完成。';
@@ -692,7 +684,7 @@ export function designerPlanApi(
     await save(p);
     return candidate;
   }
-  async function runViewStrict(p: RecordState, u: User, subject: string, room?: Mark) {
+  async function runViewStrict(p: RecordState, subject: string, room?: Mark) {
     const attempts = room ? 2 : 3;
     const existing = p.candidates.filter((c) => c.subject === subject).at(-1);
     if (existing && existing.note !== '等待复核'
@@ -756,7 +748,6 @@ export function designerPlanApi(
     if (correctedPlan) instruction += '渲染用平面中，入户门洞处的棕色直线精确标出应绘制的矩形门板。按此线段两端绘制门扇，文字里记录的旧CAD外开弧仅为原始标记。';
     const basePrompt = `${instruction}目标：${subject}。原图与设计师答复优先，不改墙体、门窗或家具位置数量。风格只改变外观，不输出文字标注。依据：${basis}${room ? '' : '\n最终按上述门扇绘制规范拍摄，逐扇检查直板的自由端位于所进入的房间内。'}`;
     const prompt = room ? `${basePrompt}\n${eyeLevelRequirement(subject)}` : basePrompt;
-    const cost = room ? CREDIT_COSTS.roomImage : CREDIT_COSTS.coverImage;
     // Approval advances the queue even for unknown/failed birds. It is not a review pass.
     const verifiedBird = p.candidates.some(c => c.subject === birdName && c.image === p.approved && c.status === 'pass');
     let repair = '',
@@ -792,39 +783,30 @@ export function designerPlanApi(
         p.message = `${subject} · ${n === 1 ? '生成中' : '处理中'}`;
         await save(p);
         try {
-          generated = await billed(
-            u,
-            cost,
-            `设计方案工作台 · ${subject}`,
-            async () => {
-              const furnitureError = previous?.review?.issues.some(i => i.type === 'furniture');
-              let images = renderRefs;
-              let renderPrompt = prompt;
-              if (repair && last && !furnitureError) {
-                images = room ? [...renderRefs, last] : [last, ...renderRefs];
-                renderPrompt = room
-                  ? `${prompt}\n最后一张为返修底图，仅修正：${repair}。其余区域不改。`
-                  : `第一张为返修底图，后续为原始参考。仅修正：${repair}。其余区域不改。\n${prompt}`;
-              } else if (repair && room && previous && furnitureError) {
-                const shot = p.shots?.[room.id];
-                if (!verifiedBird || !shot) images = [refs[0]];
-                const target = previous.review?.targetView;
-                renderPrompt = [
-                  `从局部参考全新构图，生成一张${p.style}的${subject}室内实景照片。第一张平面图是位置和朝向依据。`,
-                  images.length > 1 ? '第二张仅参考配色与材质。' : '',
-                  target || (shot ? roomPrompt(shot, verifiedBird) : `入口向室内平视。${room.fact}`),
-                  target ? '' : previous.review?.issues.map(i => `${i.fix}。${i.preserve || ''}`).join('\n') || repair,
-                  /床/.test(room.fact) ? '床头和枕区正上方至天花板保持连续平整的墙面，枕区上方完全留白。' : '',
-                  `已确认要求：${JSON.stringify(p.sheet!.questions.map(q => [q.label, p.answers[q.id]]))}。仅呈现镜头内的原有物件。${eyeLevelRequirement(subject)}`,
-                ].filter(Boolean).join('\n');
-              } else if (repair) {
-                renderPrompt = `${prompt}\n从局部参考全新构图，不复用错图。${furnitureLayoutRule}\n逐项执行下列纠正：\n${repair}`;
-              }
-              const result = await render(renderPrompt, images);
-              if (!pic.test(result)) throw err('服务未返回内嵌图片，未采用外部图片地址。');
-              return result;
-            },
-          );
+          const furnitureError = previous?.review?.issues.some(i => i.type === 'furniture');
+          let images = renderRefs;
+          let renderPrompt = prompt;
+          if (repair && last && !furnitureError) {
+            images = room ? [...renderRefs, last] : [last, ...renderRefs];
+            renderPrompt = room
+              ? `${prompt}\n最后一张为返修底图，仅修正：${repair}。其余区域不改。`
+              : `第一张为返修底图，后续为原始参考。仅修正：${repair}。其余区域不改。\n${prompt}`;
+          } else if (repair && room && previous && furnitureError) {
+            const shot = p.shots?.[room.id];
+            if (!verifiedBird || !shot) images = [refs[0]];
+            const target = previous.review?.targetView;
+            renderPrompt = [
+              `从局部参考全新构图，生成一张${p.style}的${subject}室内实景照片。第一张平面图是位置和朝向依据。`,
+              images.length > 1 ? '第二张仅参考配色与材质。' : '',
+              target || (shot ? roomPrompt(shot, verifiedBird) : `入口向室内平视。${room.fact}`),
+              target ? '' : previous.review?.issues.map(i => `${i.fix}。${i.preserve || ''}`).join('\n') || repair,
+              /床/.test(room.fact) ? '床头和枕区正上方至天花板保持连续平整的墙面，枕区上方完全留白。' : '',
+              `已确认要求：${JSON.stringify(p.sheet!.questions.map(q => [q.label, p.answers[q.id]]))}。仅呈现镜头内的原有物件。${eyeLevelRequirement(subject)}`,
+            ].filter(Boolean).join('\n');
+          } else if (repair) {
+            renderPrompt = `${prompt}\n从局部参考全新构图，不复用错图。${furnitureLayoutRule}\n逐项执行下列纠正：\n${repair}`;
+          }
+          generated = await renderCandidate(renderPrompt, images);
         } catch (error) {
           if (!room) throw error;
           if (!previous) {
@@ -920,11 +902,51 @@ export function designerPlanApi(
     throw err('复核返修没有产生可用结果。', 500);
   }
   async function runView(p: RecordState, u: User, subject: string, room?: Mark) {
-    return reviewEnabledFor(u.userId)
-      ? runViewStrict(p, u, subject, room)
-      : runViewLegacy(p, u, subject, room);
+    const billing = p.deliveryBilling!;
+    const alreadyPaid = billing.deliveredSubjects.includes(subject);
+    const candidate = reviewEnabledFor(u.userId)
+      ? await runViewStrict(p, subject, room)
+      : await runViewLegacy(p, u, subject, room);
+    // All paths (including fallback, retry and legacy) converge here. A candidate is not a delivery.
+    if (alreadyPaid && room) return;
+    candidate.final = true;
+    const delivery: RecordState = { ...p };
+    if (!room) {
+      delivery.approved = candidate.image;
+      delivery.phase = 'rooms';
+      delivery.message = '正在逐个空间出图';
+    }
+    if (alreadyPaid) {
+      Object.assign(p, delivery);
+      await save(p);
+      return;
+    }
+    // Keep the finished candidate on disk if the balance is insufficient. Reuse the same
+    // operation key on an ambiguous wallet response rather than reserving a second time.
+    billing.reservationKey ??= `designer:${p.id}:${randomUUID()}`;
+    await save(p);
+    const hold = await wallet.holdCredits(u, price, `设计方案工作台 · 交付 · ${subject}`, billing.reservationKey);
+    if (!hold.ok) throw err('积分不足，图片已保留，补充积分后可继续交付。', 402);
+    delivery.deliveryBilling = { deliveredSubjects: [...billing.deliveredSubjects, subject], settling: hold.holdId };
+    try {
+      // Publish the image and its billing receipt in the same atomic project write.
+      await save(delivery);
+    } catch (error) {
+      await wallet.refundHold(hold.holdId);
+      delete billing.reservationKey;
+      throw error;
+    }
+    Object.assign(p, delivery);
+    await wallet.settleHold(hold.holdId, price);
+    delete delivery.deliveryBilling.settling;
   }
   async function startWork(p: RecordState, u: User, phase: WorkPhase) {
+    // Legacy projects already paid per generated candidate, even if review was interrupted.
+    p.deliveryBilling ??= { deliveredSubjects: [...new Set(p.candidates.map(c => c.subject))] };
+    if (p.deliveryBilling.settling) {
+      await wallet.settleHold(p.deliveryBilling.settling, price);
+      delete p.deliveryBilling.settling;
+    }
     p.phase = phase;
     delete p.retryPhase;
     p.message = {
@@ -935,20 +957,12 @@ export function designerPlanApi(
     await save(p);
     task(p, async () => {
       if (phase === 'reading') {
-        p.sheet = await billed(u, CREDIT_COSTS.floorplanAnalysis, '设计方案工作台 · 识别', async () =>
-          readSheet(await image(p, 'source')),
-        );
+        p.sheet = await readSheet(await image(p, 'source'));
         p.phase = 'confirm';
         p.message = p.sheet.questions.length ? '请集中确认图上疑点。' : '没有识别出关键疑点。';
         return;
       }
-      if (phase === 'bird') {
-        const bird = await runView(p, u, birdName);
-        p.approved = bird.image;
-        p.phase = 'rooms';
-        p.message = '正在逐个空间出图';
-        await save(p);
-      }
+      if (phase === 'bird') await runView(p, u, birdName);
       const names = designerRoomNames(p.sheet!.rooms);
       for (const room of p.sheet!.rooms.filter((r) => names.includes(r.label))) {
         await runView(p, u, room.label, room);
@@ -1072,6 +1086,7 @@ export function designerPlanApi(
           owner: _owner,
           styleNote: _note,
           outputEdits: _edits,
+          deliveryBilling: _billing,
           manualReview: _manual,
           ...view
         } = p;
@@ -1097,7 +1112,7 @@ export function designerPlanApi(
       }
       if (
         req.method !== 'POST' ||
-        !['confirm', 'retry', 'adopt-edit', 'approve', 'manual'].includes(action)
+        !['confirm', 'retry', 'edit-preview', 'adopt-edit', 'approve', 'manual'].includes(action)
       )
         throw err('操作不存在。', 404);
       const b = await body(req);
@@ -1111,14 +1126,40 @@ export function designerPlanApi(
         );
         // We now own the only worker slot. Normalize the freshly read checkpoint too.
         interrupted(p);
-        if (action === 'adopt-edit') {
+        if (action === 'adopt-edit' || action === 'edit-preview') {
           if (!((['decision', 'done', 'blocked'].includes(p.phase)) && !p.retryPhase))
             throw err('请在出图结束后再修改。', 409);
           const current = finalOutputs(p, p.outputEdits).find((c) => c.image === b.image);
           if (!current) throw err('当前图片已变化，请重新打开后修改。', 409);
-          const data = manualImage(b.replacement),
-            instruction = text(b.instruction, 600),
-            imageId = randomUUID();
+          const instruction = text(b.instruction, 600);
+          if (action === 'edit-preview') {
+            if (!editPreview) throw err('未配置局部修改。', 503);
+            const mask = text(b.mask, 12 * 1024 * 1024);
+            const base = await image(p, current.image);
+            const original = await decodedImage(base);
+            const hold = await wallet.holdCredits(u, price, `设计方案工作台 · 局部修改 · ${current.subject}`);
+            if (!hold.ok) throw err('积分不足，局部修改需要 1 积分。', 402);
+            try {
+              const result = await editPreview({ image: base, mask, instruction, roomName: current.subject, style: p.style });
+              const edited = await decodedImage(result.imageUrl);
+              if (edited.width * original.height !== edited.height * original.width)
+                throw err('修改结果画幅与原图不符，原图未变更。');
+              if (res.destroyed) throw err('连接已中断。');
+              await new Promise<void>((resolve, reject) => {
+                res.once('finish', resolve);
+                res.once('close', () => { if (!res.writableFinished) reject(err('连接已中断。')); });
+                send(200, result);
+              });
+            } catch (error) {
+              await wallet.refundHold(hold.holdId);
+              throw error;
+            } finally {
+              active.delete(id);
+            }
+            await wallet.settleHold(hold.holdId, price);
+            return;
+          }
+          const data = manualImage(b.replacement), imageId = randomUUID();
           await writeFile(join(folder(p), imageId), data, { mode: 0o600 });
           (p.outputEdits ??= []).push({
             subject: current.subject,
@@ -1143,6 +1184,7 @@ export function designerPlanApi(
           for (const room of p.sheet.rooms) {
             if (room.id in edits) room.label = text(edits[room.id], 80);
           }
+          if (p.sheet.rooms.some(r => r.label === birdName)) throw err('请不要将空间命名为全屋鸟瞰。');
           if (new Set(p.sheet.rooms.map((r) => r.label)).size !== p.sheet.rooms.length)
             throw err('请用方位区分重名空间。');
           await startWork(p, u, 'bird');
@@ -1176,6 +1218,7 @@ export function designerPlanApi(
       }
       return send(202, { id });
     } catch (e) {
+      if (res.destroyed || res.headersSent) return;
       return send((e as { status?: number }).status || 400, {
         error: e instanceof Error ? e.message : '请求失败',
       });

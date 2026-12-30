@@ -143,7 +143,8 @@ try {
     if (offlineStatus) return route.abort('internetdisconnected');
     return route.fulfill({ json: p });
   });
-  await page.route('**/api/ai/edit-room-image', (r) => {
+  await page.route(`**${endpoint}/edit-preview`, (r) => {
+    assert.equal(r.request().postDataJSON().image, 'room');
     mask = r.request().postDataJSON().mask;
     return r.fulfill({
       json: { imageUrl: 'data:image/png;base64,' + red.toString('base64'), model: 'fixture' },
@@ -243,6 +244,7 @@ try {
   await strip.getByRole('button', { name: '客厅 · 已出图' }).click();
   await page.getByRole('button', { name: '重试整理汇报' }).click();
   await page.getByRole('button', { name: '查看汇报方案' }).waitFor();
+  await page.getByText(/每次成功生成修改预览扣 1 积分/).waitFor();
   await page.getByRole('button', { name: '局部修改' }).click();
   assert.equal(await page.getByRole('button', { name: '圈选', exact: true }).getAttribute('aria-pressed'), 'true');
   const canvas = page.getByLabel('涂抹需要修改的区域');

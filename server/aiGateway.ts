@@ -607,7 +607,9 @@ export function createAiGatewayPlugin(env: Record<string, string>): Plugin {
       catch(e){failure=e;if(!(e instanceof UpstreamError && [403,404].includes(e.status))) throw e;}
     }
     throw failure;
-  }, async(prompt,images)=>(await edit(config,images,prompt,{operation:'designer-plan',maxAttempts:1})).imageUrl, (image) => readDesignerSheet(config, image), reviewDesignerImage);
+  }, async(prompt,images)=>(await edit(config,images,prompt,{operation:'designer-plan',maxAttempts:1})).imageUrl, (image) => readDesignerSheet(config, image), reviewDesignerImage,
+    input => editRoomImageRequest(config, input, { requestId: crypto.randomUUID() }),
+  );
   const jobs = new Map<string, GenerationJob>();
   // Inputs are retained only while a partial job can be retried. Never return them from a status endpoint.
   const retryInputs = new Map<string, GenerateRequest>();

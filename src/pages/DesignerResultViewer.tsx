@@ -140,7 +140,7 @@ export default function ResultViewer({
               <button disabled={sending || loadingEdit} onClick={() => void openEditor()}>
                 {loadingEdit ? '读取图片…' : '局部修改'}
               </button>
-              <small>生成修改预览 0.5 积分，采用后替换。</small>
+              <small>每次成功生成修改预览扣 1 积分，采用不再扣分。</small>
             </div>
           )}
           {editError && <p role="alert">{editError}</p>}
@@ -155,7 +155,7 @@ export default function ResultViewer({
               onRestore={async () => {}}
               onClose={() => setEditor(null)}
               onGenerate={(mask, instruction, lassoOnly) =>
-                generateLocalEdit(editor.url, mask, instruction, editor.subject, project.style, lassoOnly)
+                generateLocalEdit(editor.url, mask, instruction, project, editor.base, lassoOnly)
               }
               onAdopt={async (v) => {
                 await request(`/${project.id}/adopt-edit`, {
