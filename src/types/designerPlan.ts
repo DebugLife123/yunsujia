@@ -15,6 +15,8 @@ export type ReviewIssue = {
   location: string;
   evidence: string;
   fix: string;
+  preserve?: string;
+  verify?: string;
 };
 export type ReviewView = 'eye_level' | 'overhead' | 'plan' | 'axonometric' | 'other' | 'unknown';
 export type ReviewCheckKey = 'structure' | 'openings' | 'furniture' | 'style';
@@ -45,6 +47,7 @@ export type CandidateReview = {
   view?: ReviewView;
   repaired?: boolean;
   recomposed?: boolean;
+  targetView?: string;
   skipped?: boolean;
   reason?: string;
   repairError?: string;

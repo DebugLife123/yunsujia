@@ -174,11 +174,16 @@ function repairPrompt(subject: string, room: Mark | undefined, fixes: string, re
   return `图片1是待修正的候选${room ? '单空间效果图' : '全屋鸟瞰成图'}，后续图片为参考依据（原始户型局部、鸟瞰局部或原始户型/鸟瞰图）。目标：${subject}。${room?.fact ? `原图记录：${room.fact.slice(0, 180)}。` : ''}请严格依据原始户型与鸟瞰，仅修正以下严重结构错误：${fixes}。保持图片1的整体风格、材质、光线和视角（全屋图保持垂直俯视），不改动未提及的区域，不新增门窗，不输出文字标注。${room ? `\n${eyeLevelRequirement(subject)}` : ''}`;
 }
 
+const furnitureLayoutRule = '按原图墙段定位，不以镜头左右代替原图方位。家具不得换墙；床头所在墙、床尾朝向和床与窗墙的夹角不变，禁止反向、旋转或镜像。禁止在床头或枕区正上方新增吊柜、跨床柜。柜体在画外可不画，不能为展示而移墙；平面图柜体的斜叉是图例，不是柜门花纹。';
+const repairSchema = '家具错墙、床头反向、床旋转或镜像、新增床头吊柜均须判 furniture.fail。纯饰面问题归 style。画外不等于缺失。每个 fail 分项另含 repairs 数组，每个独立错误一条，字段为 {"error":"哪里错（实见）","fix":"应当怎样（依据原图的具体动作）","preserve":"哪些已正确的关系不能动","verify":"修完如何从该机位验证"}。每项简短具体，不合并不同错误。';
+
+const layoutTargetSchema = '单房判家具布局错误时，顶层另写 targetView，180字以内，直接描述正确照片。先把原图方向换算成相机左右（面朝图下则图左在镜头右），不得照抄与图纸冲突的机位文字。写清站位朝向、画面左中右各是什么、床头与窗墙夹角、柜体所属墙是否入镜。使用肯定句描述可见的正确物体和干净墙面，画外物体不写入画面，不复述错图。';
+
 function strictReviewPrompt(subject: string, room: Mark | undefined, instruction: string, basis: string) {
   const referenceNote = room
     ? '前面是原始户型局部、鸟瞰局部等参考图，最后一张是候选图'
     : '第一张是原始户型图，最后一张是候选图';
-  return `${room ? instruction + '。' + frameRule : '第一张原图'}，${referenceNote}。先独立观察候选再对照，不照抄期望。目标${subject}，${room ? '逐条核对工单跨区视线，在openings写出候选中开口两侧及连续地面的实见证据。新增实墙、封堵或用隔断替代开放通路必须判fail；无法确认判unknown。' : '核全屋'}；原图及已确认要求：${basis}。具体检查结构与通路、开口门扇及隔断、家具设备的数量归属、风格。每项给清楚位置与实际所见，看不清为unknown；确定偏差为fail，不以风格抵消。${room ? '' : birdOpeningRule + birdApertureReview} 返回单个JSON对象，${room ? '另含frame' : '顶层必须含apertures数组'}，其余四个顶层键structure,openings,furniture,style的值均为 {"status":"pass|fail|unknown","location":"位置","observed":"实际所见及有误时所需纠正"}。`;
+  return `${room ? instruction + '。' + frameRule : '第一张原图'}，${referenceNote}。先独立观察候选再对照，不照抄期望。目标${subject}，${room ? '逐条核对工单跨区视线，在openings写出候选中开口两侧及连续地面的实见证据。新增实墙、封堵或用隔断替代开放通路必须判fail；无法确认判unknown。' : '核全屋'}；原图及已确认要求：${basis}。具体检查结构与通路、开口门扇及隔断、家具设备的数量归属、风格。每项给清楚位置与实际所见，看不清为unknown；确定偏差为fail，不以风格抵消。${room ? '' : birdOpeningRule + birdApertureReview} 返回单个JSON对象，${room ? '另含frame' : '顶层必须含apertures数组'}，其余四个顶层键structure,openings,furniture,style的值均为 {"status":"pass|fail|unknown","location":"位置","observed":"实际所见及有误时所需纠正"}。${furnitureLayoutRule}${repairSchema}${room ? layoutTargetSchema : ''}`;
 }
 
 async function reviewImageData(data: string) {
@@ -219,6 +224,7 @@ export type StructuredVerdict = {
   issues: ReviewIssue[];
   fix: string;
   recompose: boolean;
+  targetView?: string;
   note: string;
   view?: ReviewView;
 };
@@ -231,6 +237,22 @@ export function apertureState(value: string) {
   if (/开启|打开|内开|外开|\bopen\b/.test(normalized)) return 'open';
   return 'unknown';
 }
+// A missing repair list must not turn a confirmed deviation into an unknown verdict.
+function repairIssues(check: ReviewCheck, rows: unknown): ReviewIssue[] {
+  const entries = Array.isArray(rows) ? rows.filter(row => row && typeof row === 'object' && !Array.isArray(row) && clip(row.error, 240)) : [];
+  return (entries.length ? entries : [{}]).map(row => {
+    const item = object(row);
+    return {
+      type: check.key,
+      location: check.location,
+      evidence: clip(item.error, 240) || check.observed,
+      fix: clip(item.fix, 300) || `按原图与工单纠正${check.location}的上述偏差`,
+      preserve: clip(item.preserve, 240) || '保留原图其他墙段、门窗通路及家具位置朝向',
+      verify: clip(item.verify, 240) || `对照原图逐项复核${check.location}，确认偏差已消除`,
+    };
+  });
+}
+
 export function designerStructuredReviewFrom(value: string, room?: Mark): StructuredVerdict {
   const raw = extractJsonObject(value);
   const checks: ReviewCheck[] = reviewCriteria.map((key) => {
@@ -314,14 +336,12 @@ export function designerStructuredReviewFrom(value: string, room?: Mark): Struct
       ? 'unknown'
       : 'pass';
   const failedChecks = allChecks.filter((check) => check.status === 'fail');
-  const fix = failedChecks.map((check) => `${check.location}：${check.observed}`).join('；');
+  const issues = failedChecks.flatMap(check => repairIssues(check,
+    checks.includes(check) ? object(raw[check.key]).repairs : undefined));
+  const fix = issues.map((issue, index) =>
+    `${index + 1}. 哪里错：${issue.location}：${issue.evidence}；应当怎样：${issue.fix}；不能动：${issue.preserve}；修完验证：${issue.verify}`,
+  ).join('\n');
   const note = allChecks.map((check) => `${check.status} · ${check.location}：${check.observed}`).join('\n');
-  const issues: ReviewIssue[] = failedChecks.map((check) => ({
-    type: check.key,
-    location: check.location,
-    evidence: check.observed,
-    fix: '',
-  }));
   const view: ReviewView | undefined = frame
     ? frame.kind === 'eye_level' || frame.kind === 'overhead' || frame.kind === 'unknown'
       ? frame.kind
@@ -335,7 +355,8 @@ export function designerStructuredReviewFrom(value: string, room?: Mark): Struct
     ...(apertures.length ? { apertures } : {}),
     issues,
     fix,
-    recompose: frameRecompose || Boolean(room && failedBoundary),
+    targetView: room ? clip(raw.targetView, 600) || undefined : undefined,
+    recompose: frameRecompose || Boolean(room && failedBoundary) || failedChecks.some(c => c.key === 'furniture'),
     note,
     ...(view ? { view } : {}),
   };
@@ -736,9 +757,12 @@ export function designerPlanApi(
     const basePrompt = `${instruction}目标：${subject}。原图与设计师答复优先，不改墙体、门窗或家具位置数量。风格只改变外观，不输出文字标注。依据：${basis}${room ? '' : '\n最终按上述门扇绘制规范拍摄，逐扇检查直板的自由端位于所进入的房间内。'}`;
     const prompt = room ? `${basePrompt}\n${eyeLevelRequirement(subject)}` : basePrompt;
     const cost = room ? CREDIT_COSTS.roomImage : CREDIT_COSTS.coverImage;
+    // Approval advances the queue even for unknown/failed birds. It is not a review pass.
+    const verifiedBird = p.candidates.some(c => c.subject === birdName && c.image === p.approved && c.status === 'pass');
     let repair = '',
       last = '';
     for (let n = 1; n <= attempts; n++) {
+      const previous = p.candidates.find(v => v.subject === subject && v.attempt === n - 1);
       let c = p.candidates.find((v) => v.subject === subject && v.attempt === n);
       let generated = '';
       if (c) {
@@ -759,7 +783,8 @@ export function designerPlanApi(
             }
             return c;
           }
-          last = c.recompose ? '' : await image(p, c.image);
+          const layoutFailure = c.review?.checks?.some(check => check.key === 'furniture' && check.status === 'fail');
+          last = c.recompose || layoutFailure ? '' : await image(p, c.image);
           continue;
         }
         generated = await image(p, c.image);
@@ -772,14 +797,29 @@ export function designerPlanApi(
             cost,
             `设计方案工作台 · ${subject}`,
             async () => {
-              const renderPrompt = repair
-                ? last
-                  ? room
-                    ? `${prompt}\n最后一张为返修底图，仅修正：${repair}。其余区域不改。`
-                    : `第一张为返修底图，后续为原始参考。仅修正：${repair}。其余区域不改。\n${prompt}`
-                  : `${prompt}\n从局部参考全新构图，不复用错图。前次偏差：${repair}`
-                : prompt;
-              const images = repair && last ? (room ? [...renderRefs, last] : [last, ...renderRefs]) : renderRefs;
+              const furnitureError = previous?.review?.issues.some(i => i.type === 'furniture');
+              let images = renderRefs;
+              let renderPrompt = prompt;
+              if (repair && last && !furnitureError) {
+                images = room ? [...renderRefs, last] : [last, ...renderRefs];
+                renderPrompt = room
+                  ? `${prompt}\n最后一张为返修底图，仅修正：${repair}。其余区域不改。`
+                  : `第一张为返修底图，后续为原始参考。仅修正：${repair}。其余区域不改。\n${prompt}`;
+              } else if (repair && room && previous && furnitureError) {
+                const shot = p.shots?.[room.id];
+                if (!verifiedBird || !shot) images = [refs[0]];
+                const target = previous.review?.targetView;
+                renderPrompt = [
+                  `从局部参考全新构图，生成一张${p.style}的${subject}室内实景照片。第一张平面图是位置和朝向依据。`,
+                  images.length > 1 ? '第二张仅参考配色与材质。' : '',
+                  target || (shot ? roomPrompt(shot, verifiedBird) : `入口向室内平视。${room.fact}`),
+                  target ? '' : previous.review?.issues.map(i => `${i.fix}。${i.preserve || ''}`).join('\n') || repair,
+                  /床/.test(room.fact) ? '床头和枕区正上方至天花板保持连续平整的墙面，枕区上方完全留白。' : '',
+                  `已确认要求：${JSON.stringify(p.sheet!.questions.map(q => [q.label, p.answers[q.id]]))}。仅呈现镜头内的原有物件。${eyeLevelRequirement(subject)}`,
+                ].filter(Boolean).join('\n');
+              } else if (repair) {
+                renderPrompt = `${prompt}\n从局部参考全新构图，不复用错图。${furnitureLayoutRule}\n逐项执行下列纠正：\n${repair}`;
+              }
               const result = await render(renderPrompt, images);
               if (!pic.test(result)) throw err('服务未返回内嵌图片，未采用外部图片地址。');
               return result;
@@ -787,7 +827,6 @@ export function designerPlanApi(
           );
         } catch (error) {
           if (!room) throw error;
-          const previous = p.candidates.find((v) => v.subject === subject && v.attempt === n - 1);
           if (!previous) {
             p.retryPhase = 'rooms';
             throw error;
@@ -811,9 +850,11 @@ export function designerPlanApi(
       }
       let v: StructuredVerdict;
       try {
+        const verification = previous?.review?.issues.map(i => i.verify).filter(Boolean).join('；');
+        const verifyPrevious = verification ? `另逐条复查，依据本次实际图像，不预设仍有错：${verification}` : '';
         const reviewImages = [...(await Promise.all(refs.map(reviewImageData))), await reviewImageData(generated)];
         v = designerStructuredReviewFrom(
-          await review(strictReviewPrompt(subject, room, instruction, basis), reviewImages),
+          await review(strictReviewPrompt(subject, room, instruction, basis) + verifyPrevious, reviewImages),
           room,
         );
       } catch (error) {
@@ -831,7 +872,6 @@ export function designerPlanApi(
         await save(p);
         return c;
       }
-      const previous = p.candidates.find((v) => v.subject === subject && v.attempt === n - 1);
       Object.assign(c, {
         status: v.status,
         note: v.note,
@@ -845,6 +885,7 @@ export function designerPlanApi(
           ...(v.frame ? { frame: v.frame } : {}),
           ...(v.apertures ? { apertures: v.apertures } : {}),
           ...(v.view ? { view: v.view } : {}),
+          targetView: v.targetView,
           repaired: n > 1,
           recomposed: n > 1 && Boolean(previous?.recompose),
           reviewedAt: new Date().toISOString(),

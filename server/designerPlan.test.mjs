@@ -293,3 +293,52 @@ test('entry guide requires a matching CAD swing and relocates its leaf to the in
   assert.equal(await inwardEntryReference(source,{ ...entry, fact:'东侧入户门内开' }), undefined);
   assert.equal(await inwardEntryReference(await png('<svg width="400" height="400"><rect width="400" height="400" fill="white"/></svg>'), entry), undefined);
 });
+
+test('layout review records separate fixes without inferring defects from unknown observations', () => {
+  const repairs = ['衣柜换墙', '床头反向', '床旋转或镜像', '枕区上方新增吊柜'].map(error => ({
+    error, fix: '柜子归北墙，床头归西墙', preserve: '南窗及床尾通道', verify: '床头顶面留空',
+  }));
+  const input = { ...review, furniture: { ...check, status: 'fail', repairs }, frame: { kind: 'eye_level', observed: '平视' } };
+  const result = designerStructuredReviewFrom(JSON.stringify(input), { label: '卧室' });
+  assert.equal(result.recompose, true);
+  assert.deepEqual(result.issues.map(({ evidence, fix, preserve, verify }) => ({ error: evidence, fix, preserve, verify })), repairs);
+  assert.match(result.fix, /哪里错.*应当怎样.*不能动.*修完验证/);
+  input.furniture.repairs = [null];
+  const fallback = designerStructuredReviewFrom(JSON.stringify(input), { label: '卧室' });
+  assert.equal(fallback.recompose, true);
+  assert.ok(fallback.issues[0].fix);
+  input.furniture.status = 'unknown';
+  assert.equal(designerStructuredReviewFrom(JSON.stringify(input), { label: '卧室' }).issues.length, 0);
+});
+
+for (const birdStatus of ['pass', 'unknown']) {
+  test(`furniture-only failure redraws without the wrong photo; ${birdStatus} bird; last failure still delivered`, async t => {
+    const fixture = await strictTestApi(t);
+    const renders = [], prompts = [];
+    const vision = async (prompt, images) => {
+      if (prompt.includes('取景工单')) return JSON.stringify(fixture.shot);
+      if (images.length === 1) return JSON.stringify({ rooms: [{ label: '小孩房', fact: '床头靠西', x: 0.5, y: 0.5 }], questions: [] });
+      if (images.length === 2) return JSON.stringify({ ...review, openings: { ...check, status: birdStatus }, apertures: [aperture('open', 'open')] });
+      prompts.push(prompt);
+      return JSON.stringify({ ...review, frame: { kind: 'eye_level', observed: '室内平视' },
+        furniture: { ...check, status: 'fail', repairs: [{ error: '错误画面描述', fix: '复位', preserve: '窗不变', verify: '床头净空核验' }] },
+        targetView: '床头靠西，南窗在左，背景墙留白',
+      });
+    };
+    const render = async (prompt, images) => {
+      renders.push({ prompt, images });
+      return fixture.png({ r: renders.length * 50, g: 70, b: 80 });
+    };
+    const { wait } = await createStrictPlan(t, fixture, vision, render);
+    const done = await wait(value => value.phase === 'done');
+    assert.equal(renders.length, 3);
+    assert.deepEqual(renders[2].images, renders[1].images.slice(0, birdStatus === 'pass' ? 2 : 1));
+    assert.match(renders[2].prompt, /床头靠西，南窗在左/);
+    assert.doesNotMatch(renders[2].prompt, /错误画面描述|返修底图/);
+    assert.match(prompts[1], /床头净空核验/);
+    const last = done.candidates.find(c => c.subject === '小孩房');
+    assert.equal(last.status, 'fail');
+    assert.equal(last.attempt, 2);
+    assert.equal(last.review.recomposed, true);
+  });
+}
