@@ -301,6 +301,28 @@ main 分支，迁移编号至 V184
 - 增加代理初始密码页面路由。
 - 前端 `tsc` / `npm run build`、后端 `mvn -DskipTests package` 通过。
 
+### 2026-12-29：生产微信支付启用
+
+- 生产后端已配置微信支付环境变量：
+  - `CREDIT_WECHAT_APP_ID`
+  - `CREDIT_WECHAT_MERCHANT_ID`
+  - `CREDIT_WECHAT_MERCHANT_SERIAL`
+  - `CREDIT_WECHAT_PUBLIC_KEY_ID`
+  - `CREDIT_WECHAT_PRIVATE_KEY_PATH`
+  - `CREDIT_WECHAT_PUBLIC_KEY_PATH`
+  - `CREDIT_WECHAT_API_V3_KEY`
+- 商户私钥和微信支付公钥挂载到生产 `/run/secrets/wechat_private_key` 与 `/run/secrets/wechat_public_key`，文件不进入 Git。
+- 生产数据库支付配置未保存明文密钥；密钥通过后端环境变量和 `/run/secrets` 注入。
+- 微信支付回调基础地址使用 `https://www.yunsujiahome.com`，回调路径为 `/api/v1/credits/payment-notify/wechat`。
+- 生产验证：
+  - 管理端支付设置接口显示 `wechat.enabled=true`、`wechat.available=true`
+  - `private-key`、`public-key`、`api-v3-key` 均显示已配置
+  - 测试个人账号 `GET /api/v1/credits/payment-channels` 返回 `["WECHAT","ALIPAY"]`
+  - 创建 99 积分订单成功
+  - `POST /api/v1/credits/recharge-orders/{id}/pay` 使用 `WECHAT` 成功生成微信支付二维码
+- 未实际完成真实付款，因此微信支付回调入账需要后续用一笔真实小额订单做最终验证。
+- 测试个人账号、测试订单和会话已清理；生产未保留测试数据。
+
 ### 2026-12-29：代理门户前端
 
 - 移植 `ResellerPortalLayout`、`ResellerPage`、`ResellerRevenuePage`、`ResellerExitPage`、`ResellerInitialPasswordPage`、`ResellerPromotion`、`ResellerCompanyFollowUps`、`ResellerCompanyRenewals`、`ResellerCityRecommendationsPage`、`CityManagementPage`。
