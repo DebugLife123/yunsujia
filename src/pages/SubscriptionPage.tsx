@@ -5,7 +5,7 @@ import { Check, CircleHelp, Coins, Sparkles, X } from 'lucide-react';
 import { CREDIT_PACKS, PLANS, findPlan, formatCredits, formatPrice } from '../subscription/catalog';
 import type { Plan } from '../subscription/types';
 import { fetchCreditSummary, type CreditSummary } from '../services/credits';
-import { createRechargeOrder, createSubscriptionOrder, startRechargePayment } from '../services/creditRecharge';
+import { createRechargeOrder, createSubscriptionOrder, loadRechargeOrders, rechargePaymentLabels, startRechargePayment, type RechargeCheckout, type RechargeOrder, type RechargePaymentChannel } from '../services/creditRecharge';
 import { createId } from '../utils/id';
 import './SubscriptionPage.css';
 
@@ -32,7 +32,13 @@ export default function SubscriptionPage() {
   const [notice, setNotice] = useState<{ tone: 'info' | 'success'; text: string } | null>(null);
   const [summary, setSummary] = useState<CreditSummary | null>(null);
   const [purchasing, setPurchasing] = useState('');
+  const [paymentChannel, setPaymentChannel] = useState<RechargePaymentChannel>('WECHAT');
+  const [checkout, setCheckout] = useState<RechargeCheckout | null>(null);
+  const [paymentOrder, setPaymentOrder] = useState<RechargeOrder | null>(null);
+  const [paymentError, setPaymentError] = useState('');
   const featuredId = cycle === 'year' ? 'pro_year' : 'pro_month';
+  const demoAccount = authSession?.user.email?.toLowerCase() === 'yanshi@example.invalid';
+  const visiblePlans = PLANS.filter((plan) => plan.id !== 'wechat_test' || demoAccount);
   const currentPlan = findPlan((isAuthenticated ? summary?.planId as 'free' | 'pro_month' | 'pro_year' : undefined) || 'free');
   const monthlyPrice = useMemo(() => Math.round(findPlan('pro_year').priceCents / 12), []);
   const returnedFromAlipay = useMemo(() => {
@@ -75,6 +81,28 @@ export default function SubscriptionPage() {
     navigate(`/login?next=${encodeURIComponent(next)}`);
   };
 
+  useEffect(() => {
+    if (!paymentOrder || paymentOrder.status !== 'PENDING_PAYMENT') return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const orders = await loadRechargeOrders();
+        if (!active) return;
+        const updated = orders.find((order) => order.id === paymentOrder.id);
+        if (!updated || updated.status === 'PENDING_PAYMENT') return;
+        setPaymentOrder(updated);
+        if (updated.status === 'PAID') {
+          setNotice({ tone: 'success', text: '微信支付成功，订阅权益已生效。' });
+          const data = await fetchCreditSummary().catch(() => null);
+          if (active && data) setSummary(data);
+        }
+      } catch { /* 保持二维码，等待下一次轮询。 */ }
+    };
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, 2500);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [paymentOrder?.id, paymentOrder?.status]);
+
   const purchase = async (payload: { planId?: string; credits?: number; label: string }) => {
     if (!isAuthenticated) {
       requireLogin();
@@ -83,17 +111,27 @@ export default function SubscriptionPage() {
     if (purchasing) return;
     setPurchasing(payload.label);
     setNotice(null);
+    setPaymentError('');
     try {
       const key = createId();
       const order = payload.planId
         ? await createSubscriptionOrder(payload.planId, key)
         : await createRechargeOrder(payload.credits ?? 0, key);
+      const channel = payload.planId === 'wechat_test' ? 'WECHAT' : paymentChannel;
       const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      const checkout = await startRechargePayment(order.id, 'ALIPAY', mobile);
-      if (!checkout.paymentUrl) throw new Error('支付宝收银台暂时不可用，请稍后重试。');
-      window.location.assign(checkout.paymentUrl);
+      const result = await startRechargePayment(order.id, channel, mobile);
+      if (result.qrImage) {
+        setCheckout(result);
+        setPaymentOrder(order);
+        return;
+      }
+      if (result.paymentUrl) {
+        window.location.assign(result.paymentUrl);
+        return;
+      }
+      throw new Error(`${rechargePaymentLabels[channel]}收银台暂时不可用，请稍后重试。`);
     } catch (error) {
-      setNotice({ tone: 'info', text: error instanceof Error ? error.message : '支付宝下单失败，请稍后重试。' });
+      setNotice({ tone: 'info', text: error instanceof Error ? error.message : '支付下单失败，请稍后重试。' });
     } finally {
       setPurchasing('');
     }
@@ -127,9 +165,18 @@ export default function SubscriptionPage() {
             <button type="button" role="radio" aria-checked={cycle === 'year'} className={cycle === 'year' ? 'active' : ''} onClick={() => setCycle('year')}>年付 <em>省 2 个月</em></button>
           </div>
         </div>
+        <div className="subscription-payment-channels" role="radiogroup" aria-label="支付方式">
+          <span>支付方式</span>
+          {(['WECHAT', 'ALIPAY'] as const).map((channel) => (
+            <button key={channel} type="button" role="radio" aria-checked={paymentChannel === channel}
+              className={paymentChannel === channel ? 'active' : ''} onClick={() => setPaymentChannel(channel)}>
+              {rechargePaymentLabels[channel]}
+            </button>
+          ))}
+        </div>
 
         <div className="subscription-plan-grid">
-          {PLANS.map((plan) => {
+          {visiblePlans.map((plan) => {
             const featured = plan.id === featuredId;
             const isYear = plan.period === 'year';
             return (
@@ -144,7 +191,7 @@ export default function SubscriptionPage() {
                 <ul className="subscription-highlights">
                   {plan.highlights.map((item) => <li key={item}><Check size={15} aria-hidden="true" />{item}</li>)}
                 </ul>
-                <button className={`subscription-action ${featured ? 'primary' : ''}`} type="button" disabled={Boolean(purchasing)} onClick={() => plan.id === 'free' ? (isAuthenticated ? setNotice({ tone: 'info', text: '免费体验方案无需购买，注册即赠 3 积分。' }) : requireLogin()) : void purchase({ planId: plan.id, label: plan.name })}>{plan.id === 'free' ? (isAuthenticated ? '当前体验方案' : '登录后体验') : purchasing === plan.name ? '正在前往支付宝…' : '选择此方案'}</button>
+                <button className={`subscription-action ${featured ? 'primary' : ''}`} type="button" disabled={Boolean(purchasing)} onClick={() => plan.id === 'free' ? (isAuthenticated ? setNotice({ tone: 'info', text: '免费体验方案无需购买，注册即赠 3 积分。' }) : requireLogin()) : void purchase({ planId: plan.id, label: plan.name })}>{plan.id === 'free' ? (isAuthenticated ? '当前体验方案' : '登录后体验') : plan.id === 'wechat_test' ? (purchasing === plan.name ? '正在生成微信支付二维码…' : '微信支付 ¥0.01') : purchasing === plan.name ? (paymentChannel === 'WECHAT' ? '正在生成微信支付二维码…' : '正在前往支付宝…') : '选择此方案'}</button>
               </article>
             );
           })}
@@ -161,13 +208,23 @@ export default function SubscriptionPage() {
               <span className="subscription-pack-name">{pack.name}</span>
               <div className="subscription-pack-total"><strong>{total}</strong><span>积分</span></div>
               <p>{pack.note}</p>
-              <div className="subscription-pack-footer"><div><strong>{formatPrice(pack.priceCents)}</strong><small>{formatPrice(Math.round(pack.priceCents / total))} / 积分</small></div><button type="button" disabled={Boolean(purchasing)} onClick={() => void purchase({ credits: pack.credits, label: pack.name })}>{!isAuthenticated ? '登录后购买' : purchasing === pack.name ? '正在前往支付宝…' : '购买'}</button></div>
+              <div className="subscription-pack-footer"><div><strong>{formatPrice(pack.priceCents)}</strong><small>{formatPrice(Math.round(pack.priceCents / total))} / 积分</small></div><button type="button" disabled={Boolean(purchasing)} onClick={() => void purchase({ credits: pack.credits, label: pack.name })}>{!isAuthenticated ? '登录后购买' : purchasing === pack.name ? '正在打开支付…' : '购买'}</button></div>
             </article>;
           })}
         </div>
       </section>
 
-      <footer className="subscription-footnote"><Sparkles size={15} /><span>积分消耗已接入实际生成任务：预扣 → 成功结算 → 失败返还。订阅与积分包支持支付宝在线支付；订阅按周期一次性购买，到期后需手动续费。</span>{isAuthenticated && <span className="subscription-current-plan">当前方案：{currentPlan.name}</span>}</footer>
+      {paymentOrder && checkout && <div className="subscription-payment-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setPaymentOrder(null); setCheckout(null); setPaymentError(''); } }}>
+        <section className="subscription-payment-dialog" role="dialog" aria-modal="true" aria-labelledby="subscription-payment-title">
+          <header><h2 id="subscription-payment-title">微信支付</h2><button type="button" aria-label="关闭" onClick={() => { setPaymentOrder(null); setCheckout(null); setPaymentError(''); }}>×</button></header>
+          {paymentOrder.status === 'PAID' ? <p role="status">支付成功，订阅权益已生效。</p>
+            : paymentOrder.status === 'CANCELLED' ? <p role="status">订单已取消。</p>
+            : <><p>{PLANS.find((plan) => plan.id === paymentOrder.planId)?.name || paymentOrder.planId || '订阅订单'} · {formatPrice(paymentOrder.amountCents)}</p><img src={checkout.qrImage ?? ''} alt="微信支付二维码" /><p>请使用微信扫码支付，支付结果会自动刷新。</p></>}
+          {paymentError && <p role="alert">{paymentError}</p>}
+        </section>
+      </div>}
+
+      <footer className="subscription-footnote"><Sparkles size={15} /><span>积分消耗已接入实际生成任务：预扣 → 成功结算 → 失败返还。订阅与积分包支持微信支付和支付宝在线支付；订阅按周期一次性购买，到期后需手动续费。</span>{isAuthenticated && <span className="subscription-current-plan">当前方案：{currentPlan.name}</span>}</footer>
     </main>
   );
 }

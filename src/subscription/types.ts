@@ -1,4 +1,4 @@
-export type PlanId = 'free' | 'pro_month' | 'pro_year';
+export type PlanId = 'free' | 'pro_month' | 'pro_year' | 'wechat_test';
 
 export interface Plan {
   id: PlanId;

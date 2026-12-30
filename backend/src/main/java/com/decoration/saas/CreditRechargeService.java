@@ -48,6 +48,7 @@ public class CreditRechargeService {
     }
 
     private static final List<SubscriptionOffer> SUBSCRIPTION_OFFERS = List.of(
+            new SubscriptionOffer("wechat_test", "微信支付验证套餐 · ¥0.01", 1, 1, 1),
             new SubscriptionOffer("pro_month", "专业版 · 月付", 39800, 448, 1),
             new SubscriptionOffer("pro_year", "旗舰年卡", 398000, 4980, 12));
 
@@ -69,6 +70,12 @@ public class CreditRechargeService {
     @Transactional
     public Order createSubscriptionOrder(UUID userId, String planId, String key) {
         var offer = findSubscriptionOffer(planId);
+        if ("wechat_test".equals(offer.planId())) {
+            var email = jdbc.queryForObject("select lower(email) from auth_users where id = ?", String.class, userId);
+            if (!"yanshi@example.invalid".equals(email)) {
+                throw new BusinessApiException(HttpStatus.FORBIDDEN, "DEMO_ONLY", "该验证套餐仅限演示账号使用");
+            }
+        }
         if (key == null || key.isBlank() || key.length() > 160) throw invalid("请求标识无效");
         String normalizedKey = key.trim();
         var existing = findByKey(userId, normalizedKey);
@@ -352,6 +359,7 @@ public class CreditRechargeService {
 
     private void applySubscription(Order order) {
         if (!"SUBSCRIPTION".equals(order.orderKind()) || order.planId() == null || order.planMonths() == null) return;
+        var subscriptionPlanId = "wechat_test".equals(order.planId()) ? "pro_month" : order.planId();
         jdbc.update("""
                 insert into personal_subscriptions(user_id, plan_id, status, started_at, expires_at, version, created_at, updated_at)
                 values (?, ?, 'ACTIVE', now(), now() + cast(? as integer) * interval '1 month', 0, now(), now())
@@ -363,7 +371,7 @@ public class CreditRechargeService {
                     expires_at = greatest(personal_subscriptions.expires_at, now()) + cast(? as integer) * interval '1 month',
                     version = personal_subscriptions.version + 1,
                     updated_at = now()
-                """, order.userId(), order.planId(), order.planMonths(), order.planMonths());
+                """, order.userId(), subscriptionPlanId, order.planMonths(), order.planMonths());
     }
 
     private Order findByKey(UUID userId, String key) {
