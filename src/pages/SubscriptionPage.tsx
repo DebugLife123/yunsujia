@@ -37,8 +37,6 @@ export default function SubscriptionPage() {
   const [paymentOrder, setPaymentOrder] = useState<RechargeOrder | null>(null);
   const [paymentError, setPaymentError] = useState('');
   const featuredId = cycle === 'year' ? 'pro_year' : 'pro_month';
-  const demoAccount = authSession?.user.email?.toLowerCase() === 'yanshi@example.invalid';
-  const visiblePlans = PLANS.filter((plan) => plan.id !== 'wechat_test' || demoAccount);
   const currentPlan = findPlan((isAuthenticated ? summary?.planId as 'free' | 'pro_month' | 'pro_year' : undefined) || 'free');
   const monthlyPrice = useMemo(() => Math.round(findPlan('pro_year').priceCents / 12), []);
   const returnedFromAlipay = useMemo(() => {
@@ -117,7 +115,7 @@ export default function SubscriptionPage() {
       const order = payload.planId
         ? await createSubscriptionOrder(payload.planId, key)
         : await createRechargeOrder(payload.credits ?? 0, key);
-      const channel = payload.planId === 'wechat_test' ? 'WECHAT' : paymentChannel;
+      const channel = paymentChannel;
       const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       const result = await startRechargePayment(order.id, channel, mobile);
       if (result.qrImage) {
@@ -176,7 +174,7 @@ export default function SubscriptionPage() {
         </div>
 
         <div className="subscription-plan-grid">
-          {visiblePlans.map((plan) => {
+          {PLANS.map((plan) => {
             const featured = plan.id === featuredId;
             const isYear = plan.period === 'year';
             return (
@@ -191,7 +189,7 @@ export default function SubscriptionPage() {
                 <ul className="subscription-highlights">
                   {plan.highlights.map((item) => <li key={item}><Check size={15} aria-hidden="true" />{item}</li>)}
                 </ul>
-                <button className={`subscription-action ${featured ? 'primary' : ''}`} type="button" disabled={Boolean(purchasing)} onClick={() => plan.id === 'free' ? (isAuthenticated ? setNotice({ tone: 'info', text: '免费体验方案无需购买，注册即赠 3 积分。' }) : requireLogin()) : void purchase({ planId: plan.id, label: plan.name })}>{plan.id === 'free' ? (isAuthenticated ? '当前体验方案' : '登录后体验') : plan.id === 'wechat_test' ? (purchasing === plan.name ? '正在生成微信支付二维码…' : '微信支付 ¥0.01') : purchasing === plan.name ? (paymentChannel === 'WECHAT' ? '正在生成微信支付二维码…' : '正在前往支付宝…') : '选择此方案'}</button>
+                <button className={`subscription-action ${featured ? 'primary' : ''}`} type="button" disabled={Boolean(purchasing)} onClick={() => plan.id === 'free' ? (isAuthenticated ? setNotice({ tone: 'info', text: '免费体验方案无需购买，注册即赠 3 积分。' }) : requireLogin()) : void purchase({ planId: plan.id, label: plan.name })}>{plan.id === 'free' ? (isAuthenticated ? '当前体验方案' : '登录后体验') : purchasing === plan.name ? (paymentChannel === 'WECHAT' ? '正在生成微信支付二维码…' : '正在前往支付宝…') : '选择此方案'}</button>
               </article>
             );
           })}
