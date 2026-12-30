@@ -846,8 +846,21 @@ export function designerPlanApi(
         };
         p.candidates.push(c);
         p.message = `${subject} · 处理中`;
-        await save(p);
       }
+      // A repaired room is delivered as-is, including when resuming a pending checkpoint.
+      // Birds still need their final review to qualify as references for later rooms.
+      if (room && n > 1) {
+        c.final = true;
+        c.note = '已返修，未再次复核';
+        c.review = {
+          status: 'unknown', severity: 'none', issues: [], skipped: true,
+          repaired: true, recomposed: Boolean(previous?.recompose), reason: c.note,
+        };
+        p.message = `${subject} · 返修完成`;
+        await save(p);
+        return c;
+      }
+      await save(p);
       let v: StructuredVerdict;
       try {
         const verification = previous?.review?.issues.map(i => i.verify).filter(Boolean).join('；');

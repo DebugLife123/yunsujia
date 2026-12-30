@@ -147,7 +147,7 @@ test('strict review auto-continues after failed bird review and keeps final cand
   assert.equal(reviews, 4, 'every bird attempt and the room are reviewed');
 });
 
-test('strict review recomposes a wrong camera room with the full prompt and reviews it again', async (t) => {
+test('strict review recomposes a wrong camera room with the full prompt and skips final room review', async (t) => {
   const fixture = await strictTestApi(t);
   const renders = [];
   let roomReviews = 0;
@@ -172,14 +172,15 @@ test('strict review recomposes a wrong camera room with the full prompt and revi
   assert.equal(renders.length, 3, 'bird once and room twice');
   const room = done.candidates.find((c) => c.subject === '客厅');
   assert.equal(room.attempt, 2);
-  assert.equal(room.status, 'pass');
-  assert.equal(room.review.frame.kind, 'eye_level');
+  assert.equal(room.status, 'unknown');
+  assert.equal(room.review.skipped, true);
+  assert.equal(room.review.reviewedAt, undefined);
   assert.equal(room.review.recomposed, true);
   assert.match(renders[2].prompt, /客厅垭口.*茶台/);
   assert.match(renders[2].prompt, /从局部参考全新构图/);
   assert.equal(renders[2].images.length, 2, 'recompose uses the room reference crops');
   assert.deepEqual(renders[2].images, renders[1].images);
-  assert.equal(reviews, 3, 'bird once and each room attempt reviewed');
+  assert.equal(reviews, 2, 'bird once and initial room once');
 });
 test('shot cannot silently use a whole sheet, crop another room or omit its camera', () => {
   const room = { x: 0.4, y: 0.6 },
@@ -312,7 +313,7 @@ test('layout review records separate fixes without inferring defects from unknow
 });
 
 for (const birdStatus of ['pass', 'unknown']) {
-  test(`furniture-only failure redraws without the wrong photo; ${birdStatus} bird; last failure still delivered`, async t => {
+  test(`furniture-only failure redraws without the wrong photo; ${birdStatus} bird; redraw delivered without another review`, async t => {
     const fixture = await strictTestApi(t);
     const renders = [], prompts = [];
     const vision = async (prompt, images) => {
@@ -335,10 +336,64 @@ for (const birdStatus of ['pass', 'unknown']) {
     assert.deepEqual(renders[2].images, renders[1].images.slice(0, birdStatus === 'pass' ? 2 : 1));
     assert.match(renders[2].prompt, /床头靠西，南窗在左/);
     assert.doesNotMatch(renders[2].prompt, /错误画面描述|返修底图/);
-    assert.match(prompts[1], /床头净空核验/);
+    assert.equal(prompts.length, 1);
     const last = done.candidates.find(c => c.subject === '小孩房');
-    assert.equal(last.status, 'fail');
+    assert.equal(last.status, 'unknown');
+    assert.equal(last.final, true);
+    assert.equal(last.review.skipped, true);
     assert.equal(last.attempt, 2);
     assert.equal(last.review.recomposed, true);
   });
 }
+
+
+test('local repair is readable while the next room is rendering, without another review', async t => {
+  const fixture = await strictTestApi(t);
+  const repaired = await fixture.png('green');
+  const nextRoom = Promise.withResolvers();
+  let renders = 0, roomReviews = 0, nextStarted = false;
+  const vision = async (prompt, images) => {
+    if (prompt.includes('取景工单')) return JSON.stringify(fixture.shot);
+    if (images.length === 1) return JSON.stringify({
+      rooms: ['卧室', '书房'].map(label => ({ label, fact: '入口', x: 0.5, y: 0.5 })), questions: [],
+    });
+    if (images.length === 2) return JSON.stringify({ ...review, apertures: [aperture('open', 'open')] });
+    roomReviews++;
+    return JSON.stringify({
+      ...review, frame: { kind: 'eye_level', observed: '平视' },
+      style: roomReviews === 1 ? { ...check, status: 'fail', observed: '修正饰面' } : check,
+    });
+  };
+  const render = async (prompt, images) => {
+    renders++;
+    if (renders === 3) {
+      assert.match(prompt, /返修底图/);
+      assert.equal(images.length, 3);
+      return repaired;
+    }
+    if (renders === 4) {
+      nextStarted = true;
+      await nextRoom.promise;
+    }
+    return fixture.png('blue');
+  };
+  const { base, id, wait } = await createStrictPlan(t, fixture, vision, render);
+  try {
+    const running = await wait(v => nextStarted && v.phase === 'rooms');
+    const first = running.candidates.find(c => c.subject === '卧室');
+    assert.equal(first.final, true);
+    assert.equal(first.review.repaired, true);
+    assert.equal(first.review.recomposed, false);
+    assert.equal(first.review.skipped, true);
+    assert.equal(roomReviews, 1);
+    const res = await fetch(`${base}/${id}/image/${first.image}`, { headers: { authorization: 'Bearer test' } });
+    assert.equal(res.status, 200);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), Buffer.from(repaired.split(',')[1], 'base64'));
+  } finally {
+    nextRoom.resolve();
+  }
+  const done = await wait(v => v.phase === 'done');
+  assert.equal(done.candidates.find(c => c.subject === '书房').status, 'pass');
+  assert.equal(roomReviews, 2);
+  assert.equal(renders, 4);
+});
